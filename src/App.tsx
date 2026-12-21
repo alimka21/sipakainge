@@ -332,11 +332,11 @@ export default function App() {
   // ---------------------------------------------------------------------------
   const describeSave = (remote: SupabaseWriteResult, what: string): AccountActionResult => {
     if (!isSupabaseConfigured()) {
-      return { ok: true, message: `${what} berhasil disimpan (belum tersambung Supabase — hanya berlaku di sesi ini).` };
+      return { ok: true, message: `${what} berhasil disimpan (mode lokal).` };
     }
     return remote.success
-      ? { ok: true, message: `${what} berhasil disimpan.` }
-      : { ok: false, message: `${what} gagal disimpan ke Supabase: ${remote.message}` };
+      ? { ok: true, message: `${what} berhasil disimpan ke MySQL.` }
+      : { ok: false, message: `${what} gagal disimpan ke MySQL: ${remote.message}` };
   };
 
   const MIGRATION_NEEDED: AccountActionResult = {

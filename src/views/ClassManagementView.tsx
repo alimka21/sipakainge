@@ -26,14 +26,15 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
   muridList: propMuridList,
   onUpdateMuridList,
 }) => {
-  const [rombelData, setRombelData] = useState<RombelRecord[]>(propRombelList || INITIAL_ROMBEL);
+  const [localRombelData, setLocalRombelData] = useState<RombelRecord[]>(propRombelList || INITIAL_ROMBEL);
+  const rombelData = propRombelList ?? localRombelData;
   const teacherList = propTeacherList || INITIAL_TEACHERS;
   const muridList = propMuridList || INITIAL_MURID;
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+    setTimeout(() => setToastMessage(null), 3500);
   };
 
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -44,7 +45,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
 
   const updateRombel = (updater: (prev: RombelRecord[]) => RombelRecord[]) => {
-    setRombelData(updater);
+    setLocalRombelData(updater);
     if (onUpdateRombelList) onUpdateRombelList(updater);
   };
 
@@ -71,13 +72,13 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
 
   const notifySync = (subject: string, action: string, remote: { success: boolean; message?: string }) => {
     if (!isSupabaseConfigured()) {
-      showToast(`✓ ${subject} berhasil ${action} (belum tersambung Supabase — hanya tersimpan di sesi ini).`);
+      showToast(`✓ ${subject} berhasil ${action} (mode lokal).`);
       return;
     }
     showToast(
       remote.success
-        ? `✓ ${subject} berhasil ${action} & disimpan ke Supabase.`
-        : `${subject} ${action} secara lokal, tapi GAGAL disimpan ke Supabase: ${remote.message}`
+        ? `✓ ${subject} berhasil ${action} & disimpan ke MySQL.`
+        : `⚠️ ${subject} GAGAL disimpan ke MySQL: ${remote.message}`
     );
   };
 
@@ -93,6 +94,8 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
       return;
     }
 
+    const prevSnapshot = rombelData;
+    const prevMuridSnapshot = muridList;
     let savedRombel: RombelRecord;
     const isEditing = !!editingId;
 
@@ -100,9 +103,6 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
       const oldName = rombelData.find((r) => r.id === editingId)?.name;
       savedRombel = { id: editingId, name, fase: formFase, waliKelasId: formWaliKelasId || null };
       updateRombel((prev) => prev.map((r) => (r.id === editingId ? savedRombel : r)));
-      // Students reference their class by name, so a rename must move them too.
-      // The DB does this automatically (murid.rombel -> rombel.name is ON UPDATE
-      // CASCADE), so only the local React copy needs updating by hand here.
       if (oldName && oldName !== name && onUpdateMuridList) {
         onUpdateMuridList((prev) =>
           prev.map((m) => (m.rombel === oldName ? { ...m, rombel: name, fase: formFase } : m))
@@ -115,6 +115,10 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
     resetForm();
 
     const remote = await upsertRombel(savedRombel);
+    if (!remote.success) {
+      updateRombel(() => prevSnapshot);
+      if (onUpdateMuridList) onUpdateMuridList(() => prevMuridSnapshot);
+    }
     notifySync(`Kelas ${name}`, isEditing ? 'diperbarui' : 'ditambahkan', remote);
   };
 
@@ -124,9 +128,14 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
       showToast(`Kelas ${rombel.name} masih memiliki ${jumlahMurid} murid. Pindahkan murid terlebih dahulu.`);
       return;
     }
+    if (!confirm(`Apakah Anda yakin ingin menghapus kelas ${rombel.name}?`)) return;
+    const prevSnapshot = rombelData;
     updateRombel((prev) => prev.filter((r) => r.id !== rombel.id));
     if (editingId === rombel.id) resetForm();
     const remote = await deleteRombelRemote(rombel.id);
+    if (!remote.success) {
+      updateRombel(() => prevSnapshot);
+    }
     notifySync(`Kelas ${rombel.name}`, 'dihapus', remote);
   };
 
@@ -201,15 +210,15 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
 
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 space-y-6">
         {/* Banner */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950 p-6 text-white shadow-md">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950 p-6 sm:p-8 text-white shadow-xl">
           <div className="bg-kawung pointer-events-none absolute inset-0 text-white opacity-[0.05]" />
-          <div className="flex items-center gap-4">
-            <div className="h-12 w-12 rounded-2xl bg-white/10 flex items-center justify-center text-[#6ffbbe] ring-2 ring-white/15 shrink-0">
+          <div className="relative z-10 flex items-center gap-4">
+            <div className="h-12 w-12 rounded-2xl bg-gold-400/20 flex items-center justify-center text-gold-300 ring-2 ring-gold-400/30 shrink-0">
               <span className="material-symbols-outlined text-2xl">apartment</span>
             </div>
             <div>
-              <h1 className="text-lg font-bold">Manajemen Kelas / Rombel</h1>
-              <p className="text-xs text-teal-100/90 mt-1 max-w-2xl leading-relaxed">
+              <h1 className="font-display text-xl sm:text-2xl font-extrabold">Manajemen Kelas / Rombel</h1>
+              <p className="text-xs sm:text-sm text-brand-100/85 mt-1 max-w-2xl leading-relaxed">
                 Tambah, ubah, atau hapus rombongan belajar (rombel), serta tentukan wali kelas untuk masing-masing kelas.
               </p>
             </div>

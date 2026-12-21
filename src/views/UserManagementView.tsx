@@ -63,9 +63,31 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
   const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showToast('Harap pilih berkas gambar (JPG/PNG/WebP).');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
-      setPhotoPreview(reader.result as string);
+      const rawDataUrl = reader.result as string;
+      // Kompres & ubah ukuran ke maks 400x400 JPEG agar ringan dan aman disimpan di kolom TEXT MySQL (<64KB)
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 400;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          setPhotoPreview(canvas.toDataURL('image/jpeg', 0.82));
+        } else {
+          setPhotoPreview(rawDataUrl);
+        }
+      };
+      img.onerror = () => setPhotoPreview(rawDataUrl);
+      img.src = rawDataUrl;
     };
     reader.readAsDataURL(file);
   };
@@ -443,8 +465,12 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
 
   const handleDeleteTeacher = async (id: string, name: string) => {
     if (confirm(`Apakah Anda yakin ingin menghapus data guru ${name}?`)) {
+      const prevSnapshot = teachersList;
       setTeachersList((prev) => prev.filter((t) => t.id !== id));
       const remote = await deleteTeacherRemote(id);
+      if (!remote.success) {
+        setTeachersList(() => prevSnapshot);
+      }
       notifySync(`Data guru ${name}`, 'dihapus', remote);
     }
   };
@@ -538,8 +564,12 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
 
   const handleDeleteMurid = async (id: string, name: string) => {
     if (confirm(`Apakah Anda yakin ingin menghapus data murid ${name}?`)) {
+      const prevSnapshot = muridList;
       setMuridList((prev: MuridRecord[]) => prev.filter((m: MuridRecord) => m.id !== id));
       const remote = await deleteMuridRemote(id);
+      if (!remote.success) {
+        setMuridList(() => prevSnapshot);
+      }
       notifySync(`Data murid ${name}`, 'dihapus', remote);
     }
   };

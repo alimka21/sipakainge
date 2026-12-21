@@ -419,31 +419,52 @@ export const SupervisionDashboardView: React.FC<SupervisionDashboardViewProps> =
         </div>
       )}
 
-      {/* Top Bar Title & Quick Controls */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#e5eeff] text-[#0b1c30]">
-            <span className="w-2 h-2 rounded-full bg-[#00685f] animate-ping"></span>
-            <span className="text-xs uppercase tracking-wider text-[#00685f] font-bold">
-              Portal Supervisi Akademik Guru
-            </span>
-            <span className="text-slate-300 text-xs">•</span>
-            <span className="text-xs text-slate-600">Siklus {getAcademicPeriod().semester} {getAcademicPeriod().tahunAjaran}</span>
+      {/* Hero Header Banner (selaras Landing Page) */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950 p-6 sm:p-8 text-white shadow-xl">
+        <div className="bg-kawung pointer-events-none absolute inset-0 text-white opacity-[0.05]" />
+        <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-gold-400/15 blur-3xl pointer-events-none" />
+
+        <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 backdrop-blur text-xs">
+              <span className="w-2 h-2 rounded-full bg-gold-400 animate-pulse"></span>
+              <span className="uppercase tracking-wider text-gold-300 font-bold">
+                Ruang Kerja Kepala Sekolah
+              </span>
+              <span className="text-white/30">•</span>
+              <span className="text-brand-100">Siklus {getAcademicPeriod().semester} {getAcademicPeriod().tahunAjaran}</span>
+            </div>
+
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              Dashboard Pengamat &amp; Supervisi Akademik
+            </h1>
+
+            <p className="text-xs sm:text-sm text-brand-100/85 max-w-3xl leading-relaxed">
+              Pusat kendali supervisi klinis reflektif dan pemantauan pembiasaan 7 KAIH — UPT SPF SD Negeri Percontohan PAM.
+            </p>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0b1c30] tracking-tight">
-            Dashboard Pengamat & Supervisi Akademik
-          </h1>
-
-          <p className="text-xs sm:text-sm text-slate-600 max-w-3xl">
-            Sistem Pembelajaran Kolaboratif Berbasis Data, Asesmen, Refleksi dan Transformasi — UPT SPF SD NEGERI PERCONTOHAN PAM
-          </p>
-        </div>
-
-        <div className="flex items-center flex-wrap gap-2.5">
-          <div className="inline-flex items-center bg-white px-3.5 py-2 rounded-xl shadow-sm gap-2 text-slate-600 border border-slate-200/80">
-            <span className="material-symbols-outlined text-base text-[#00685f]">calendar_today</span>
-            <span className="text-xs font-semibold text-slate-800">{todayLabel}</span>
+          <div className="flex items-center flex-wrap gap-2.5 shrink-0">
+            <div className="inline-flex items-center bg-white/10 backdrop-blur px-3.5 py-2 rounded-full gap-2 text-white border border-white/15">
+              <span className="material-symbols-outlined text-base text-gold-300">calendar_today</span>
+              <span className="text-xs font-semibold">{todayLabel}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('user_management')}
+              className="inline-flex items-center gap-1.5 rounded-full bg-gold-400 px-4 py-2 text-xs font-bold text-brand-950 shadow-md transition hover:bg-gold-300"
+            >
+              <span className="material-symbols-outlined text-base">manage_accounts</span>
+              <span>Manajemen Pengguna</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('class_management')}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
+            >
+              <span className="material-symbols-outlined text-base text-gold-300">apartment</span>
+              <span>Kelola Kelas</span>
+            </button>
           </div>
         </div>
       </div>
@@ -845,10 +866,11 @@ export const SupervisionDashboardView: React.FC<SupervisionDashboardViewProps> =
               <h2 className="text-base font-extrabold text-[#0b1c30]">Ketercapaian Pembiasaan 7 KAIH Murid</h2>
             </div>
             <button
-              onClick={() => onNavigate('student_dashboard')}
-              className="text-[11px] text-teal-800 font-bold hover:underline flex items-center gap-0.5 bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200/40"
+              type="button"
+              onClick={() => onNavigate('class_habits_input')}
+              className="text-[11px] text-brand-800 font-bold hover:underline flex items-center gap-0.5 bg-brand-50 px-2.5 py-1 rounded-lg border border-brand-200/60"
             >
-              <span>Detil Siswa</span>
+              <span>Pantau 7 KAIH Kelas</span>
               <span className="material-symbols-outlined text-[10px]">arrow_forward</span>
             </button>
           </div>
@@ -856,7 +878,9 @@ export const SupervisionDashboardView: React.FC<SupervisionDashboardViewProps> =
           <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-4">
             <div className="flex items-center justify-between">
               <p className="text-xs font-bold text-slate-700">Rerata Adherensi Harian Murid (Buku Pantau):</p>
-              <span className="text-[10px] font-extrabold bg-[#6ffbbe]/30 text-[#006947] px-2 py-0.5 rounded-full">Sekolah: 87.5%</span>
+              <span className="text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full tabular-nums">
+                Sekolah: {habitStats.length ? (habitStats.reduce((s, h) => s + h.rate, 0) / habitStats.length).toFixed(1) : '0.0'}%
+              </span>
             </div>
             
             {/* Custom SVG Rendered Bar Chart (High-Impact Visualization) */}

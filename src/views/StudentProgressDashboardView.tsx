@@ -3,6 +3,7 @@ import { ScreenId, DayHabitLog, PrayerTimesChecklist, MuridRecord, RombelRecord 
 import { APP_ASSETS, HABIT_LIST, INITIAL_MURID, INITIAL_ROMBEL } from '../data/mockData';
 import { witaMonthDays, BULAN, formatWitaMonthYear } from '../lib/time';
 import { PublicNavbar } from '../components/PublicNavbar';
+import { PublicFooter } from '../components/PublicFooter';
 
 interface StudentProgressDashboardViewProps {
   onNavigate: (screen: ScreenId) => void;
@@ -148,7 +149,7 @@ export const StudentProgressDashboardView: React.FC<StudentProgressDashboardView
   const completedPrayersCount = Object.values(prayers).filter(Boolean).length;
 
   return (
-    <div className="min-h-screen bg-slate-50/70 pb-20 text-slate-800 flex flex-col">
+    <div className="min-h-screen bg-slate-50/70 text-slate-800 flex flex-col">
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-2xl bg-slate-900 px-5 py-3.5 text-sm font-medium text-white shadow-2xl shadow-slate-900/30 ring-1 ring-white/10 animate-fade-in">
@@ -164,100 +165,121 @@ export const StudentProgressDashboardView: React.FC<StudentProgressDashboardView
 
       {/* Main Content */}
       <main className="w-full flex-1">
-        {/* Breadcrumb Context Bar */}
-        <div className="border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-md sm:px-8">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 sm:text-sm">
-              <button
-                onClick={() => onNavigate('landing')}
-                className="hover:text-teal-700 flex items-center gap-1 transition-colors"
-              >
-                <span className="material-symbols-outlined text-base">home</span>
-                Beranda
-              </button>
-              <span className="text-slate-300">/</span>
-              <span className="text-[#00685f] font-bold flex items-center gap-1">
-                <span className="material-symbols-outlined text-base">diversity_1</span>
-                Dasbor Rekap 7 KAIH (Murid)
+        {/* Full-Bleed Hero Section (selaras Landing Page) */}
+        <section className="relative isolate overflow-hidden bg-brand-950 text-white">
+          <div className="absolute inset-0 -z-10 bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950" />
+          <div className="bg-kawung pointer-events-none absolute inset-0 -z-10 text-white opacity-[0.05]" />
+          <div className="absolute -right-24 -top-28 -z-10 h-80 w-80 rounded-full bg-brand-300/20 blur-3xl" />
+          <div className="absolute -bottom-32 -left-20 -z-10 h-72 w-72 rounded-full bg-gold-400/15 blur-3xl" />
+
+          <div className="mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-8 lg:pt-12">
+            {/* Breadcrumb & Quick Switch */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4 mb-6">
+              <div className="flex items-center gap-2 text-xs font-medium text-brand-100/80">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('landing')}
+                  className="inline-flex items-center gap-1 transition hover:text-gold-300"
+                >
+                  <span className="material-symbols-outlined text-sm">home</span>
+                  Beranda
+                </button>
+                <span className="text-white/30">/</span>
+                <span className="font-semibold text-gold-300">Rekap 7 KAIH (Murid)</span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('teacher_dashboard')}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/20"
+                >
+                  <span className="material-symbols-outlined text-sm text-gold-300">school</span>
+                  Rekap Supervisi Guru
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('login')}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-gold-400 px-4 py-1.5 text-xs font-bold text-brand-950 shadow-md transition hover:bg-gold-300"
+                >
+                  <span className="material-symbols-outlined text-sm">lock_open</span>
+                  Masuk Ruang Orang Tua
+                </button>
+              </div>
+            </div>
+
+            <div className="max-w-3xl">
+              <div className="flex flex-wrap items-center gap-2 mb-3">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
+                  <span className="material-symbols-outlined text-sm text-gold-400">verified</span>
+                  Transparansi Rekapitulasi Sekolah
+                </span>
+                <span className="rounded-full bg-gold-400/20 px-3 py-1 text-xs font-bold text-gold-300">
+                  7 Kebiasaan Anak Indonesia Hebat
+                </span>
+              </div>
+              <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+                Dasbor Rekap 7 KAIH Murid
+              </h1>
+              <p className="mt-3 text-sm sm:text-base text-brand-100/85 leading-relaxed">
+                Transparansi progres pembiasaan karakter 7 KAIH, sholat 5 waktu &amp; ibadah sunnah, serta pencatatan
+                jam bangun pagi dan tidur cepat murid UPT SPF SD Negeri Percontohan PAM.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Floating Metrics Strip (-mt-12 selaras Landing Page) */}
+        <section className="relative z-10 mx-auto -mt-12 max-w-7xl px-4 sm:px-8">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 rounded-3xl bg-white p-3.5 shadow-xl shadow-brand-950/10 ring-1 ring-slate-200/80">
+            <div className="flex items-center gap-3 rounded-2xl bg-brand-50/70 p-3.5">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-700 text-white">
+                <span className="material-symbols-outlined text-xl">task_alt</span>
               </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => onNavigate('teacher_dashboard')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
-              >
-                <span className="material-symbols-outlined text-sm text-[#00685f]">school</span>
-                Buka Rekap Supervisi (Guru)
-              </button>
-              <button
-                onClick={() => onNavigate('login')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#00685f] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#008378] transition shadow-sm"
-              >
-                <span className="material-symbols-outlined text-sm">lock_open</span>
-                Masuk Ruang Karakter Orang Tua
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-8 space-y-6">
-          {/* Header Banner Transparansi 7 KAIH */}
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950 p-6 sm:p-8 text-white shadow-xl">
-            <div className="bg-kawung pointer-events-none absolute inset-0 text-white opacity-[0.05]" />
-            <div className="absolute right-0 top-0 -mr-12 -mt-12 h-64 w-64 rounded-full bg-teal-400/10 blur-3xl pointer-events-none"></div>
-
-            <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-              <div className="max-w-2xl">
-                <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <span className="rounded-full bg-teal-500/25 px-3 py-0.5 text-xs font-bold text-teal-200 uppercase tracking-wider">
-                    Transparansi Rekapitulasi Sekolah
-                  </span>
-                  <span className="rounded-full bg-amber-400/20 px-3 py-0.5 text-xs font-bold text-amber-200">
-                    7 Kebiasaan Anak Indonesia Hebat (7 KAIH)
-                  </span>
-                </div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-white font-serif tracking-tight">
-                  Dasbor Rekap 7 KAIH (Murid)
-                </h1>
-                <p className="mt-2 text-xs sm:text-sm text-teal-100/90 leading-relaxed">
-                  Transparansi progres pembiasaan karakter 7 Kebiasaan Anak Indonesia Hebat (7 KAIH), sholat 5 waktu wajib + doa, serta pencatatan waktu bangun pagi dan tidur cepat seluruh murid UPT SPF SD NEGERI PERCONTOHAN PAM.
+              <div>
+                <span className="text-[11px] font-semibold text-slate-500">Kepatuhan 7 KAIH</span>
+                <p className="font-display text-2xl font-extrabold text-brand-950 tabular-nums leading-tight">
+                  {Math.round((Object.values(habitStatus || {}).filter(Boolean).length / 7) * 100)}%
                 </p>
-                <div className="mt-3 flex items-center gap-2 text-xs text-teal-300">
-                  <span className="material-symbols-outlined text-base">verified_user</span>
-                  <span>Diperiksa & diverifikasi harian oleh Wali Kelas & Guru Pembina Karakter</span>
-                </div>
               </div>
-
-              {/* Quick Metrics */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
-                <div className="rounded-2xl bg-white/10 p-3 backdrop-blur-md text-center">
-                  <span className="text-xs text-teal-200">Kepatuhan 7 KAIH</span>
-                  <p className="text-2xl font-black text-white tabular-nums">
-                    {Math.round((Object.values(habitStatus || {}).filter(Boolean).length / 7) * 100)}%
-                  </p>
-                  <span className="text-[10px] text-emerald-300">Hari Ini</span>
-                </div>
-                <div className="rounded-2xl bg-white/10 p-3 backdrop-blur-md text-center">
-                  <span className="text-xs text-teal-200">Sholat 5 Waktu + Sunnah</span>
-                  <p className="text-2xl font-black text-white tabular-nums">
-                    {completedPrayersCount}/8
-                  </p>
-                  <span className="text-[10px] text-amber-300">Hari Ini</span>
-                </div>
-                <div className="rounded-2xl bg-white/10 p-3 backdrop-blur-md text-center">
-                  <span className="text-xs text-teal-200">Rata-rata Bangun</span>
-                  <p className="text-xl font-black text-white tabular-nums">{wakeUpTime} WITA</p>
-                  <span className="text-[10px] text-teal-200">Tepat Waktu</span>
-                </div>
-                <div className="rounded-2xl bg-white/10 p-3 backdrop-blur-md text-center">
-                  <span className="text-xs text-teal-200">Rata-rata Tidur</span>
-                  <p className="text-xl font-black text-white tabular-nums">{bedTime} WITA</p>
-                  <span className="text-[10px] text-teal-200">Target &lt; 21.00</span>
-                </div>
+            </div>
+            <div className="flex items-center gap-3 rounded-2xl bg-amber-50/70 p-3.5">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gold-400 text-brand-950">
+                <span className="material-symbols-outlined text-xl">mosque</span>
+              </span>
+              <div>
+                <span className="text-[11px] font-semibold text-slate-500">Sholat &amp; Ibadah</span>
+                <p className="font-display text-2xl font-extrabold text-brand-950 tabular-nums leading-tight">
+                  {completedPrayersCount}/8
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3.5">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-100 text-brand-800">
+                <span className="material-symbols-outlined text-xl">wb_sunny</span>
+              </span>
+              <div>
+                <span className="text-[11px] font-semibold text-slate-500">Rata-rata Bangun</span>
+                <p className="font-display text-xl font-extrabold text-brand-950 tabular-nums leading-tight">
+                  {wakeUpTime} WITA
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3.5">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-100 text-brand-800">
+                <span className="material-symbols-outlined text-xl">bedtime</span>
+              </span>
+              <div>
+                <span className="text-[11px] font-semibold text-slate-500">Rata-rata Tidur</span>
+                <p className="font-display text-xl font-extrabold text-brand-950 tabular-nums leading-tight">
+                  {bedTime} WITA
+                </p>
               </div>
             </div>
           </div>
+        </section>
+
+        <div className="mx-auto max-w-7xl px-4 pt-6 pb-16 sm:px-8 space-y-6">
 
           {/* Banner Edukatif Keterbukaan Publik vs Ruang Karakter Orang Tua */}
           <div className="rounded-2xl border border-teal-200 bg-teal-50/90 p-4 sm:p-5 text-teal-950 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -1038,6 +1060,7 @@ export const StudentProgressDashboardView: React.FC<StudentProgressDashboardView
         )}
       </div>
       </main>
+      <PublicFooter onNavigate={onNavigate} />
     </div>
   );
 };

@@ -276,7 +276,7 @@ export const AccountSettingsView: React.FC<AccountSettingsViewProps> = ({
           </div>
           <p className="text-[11px] text-slate-400">
             {userRole === 'kepala_sekolah'
-              ? 'Lupa kata sandi Kepala Sekolah? Kosongkan kolom principal_password_hash di tabel school_settings Supabase untuk kembali ke kata sandi bawaan (NIP).'
+              ? 'Lupa kata sandi Kepala Sekolah? Kosongkan kolom principal_password_hash di tabel school_settings pada phpMyAdmin MySQL untuk kembali ke kata sandi bawaan (NIP).'
               : 'Lupa kata sandi? Kepala Sekolah dapat mengembalikannya ke kata sandi bawaan dari menu Manajemen Pengguna.'}
           </p>
         </form>

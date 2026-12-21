@@ -129,9 +129,10 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
       ) : (
         <>
           {/* SECTION 2: Personal Welcome & Immediate Action Banner */}
-          <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#00685f] via-[#008378] to-[#006947] p-6 sm:p-8 lg:p-10 shadow-md text-white">
-            <div className="absolute -right-16 -top-24 w-96 h-96 rounded-full bg-white/10 blur-3xl pointer-events-none"></div>
-            <div className="absolute right-1/3 -bottom-20 w-80 h-80 rounded-full bg-[#89f5e7]/10 blur-2xl pointer-events-none"></div>
+          <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950 p-6 sm:p-8 lg:p-10 shadow-xl text-white">
+            <div className="bg-kawung pointer-events-none absolute inset-0 text-white opacity-[0.05]" />
+            <div className="absolute -right-16 -top-24 w-96 h-96 rounded-full bg-gold-400/15 blur-3xl pointer-events-none"></div>
+            <div className="absolute right-1/3 -bottom-20 w-80 h-80 rounded-full bg-brand-300/15 blur-2xl pointer-events-none"></div>
 
             <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
               {/* Left: Identity & Greeting */}

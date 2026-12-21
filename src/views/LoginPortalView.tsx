@@ -257,7 +257,7 @@ export const LoginPortalView: React.FC<LoginPortalViewProps> = ({ onLogin, onNav
                 {forgotOpen && (
                   <p className="mt-2 rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-[11px] text-amber-900">
                     {selectedRole === 'kepala_sekolah'
-                      ? 'Kata sandi Kepala Sekolah dapat dikembalikan ke bawaan (NIP) oleh pengelola database Supabase.'
+                      ? 'Kata sandi Kepala Sekolah dapat dikembalikan ke bawaan (NIP) melalui database MySQL (phpMyAdmin).'
                       : 'Hubungi Kepala Sekolah untuk mengembalikan kata sandi Anda ke bawaan melalui menu Manajemen Pengguna.'}
                   </p>
                 )}
