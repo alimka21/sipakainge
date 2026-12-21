@@ -6,3 +6,11 @@ coverage/
 *.log
 .env*
 !.env.example
+migration-backup/
+hostinger-deploy/
+backend/vendor/
+backend/.env
+backend/database/mysql-import-data.sql
+backend/storage/app/public/rpp/
+backend/storage/logs/*.log
+backend/bootstrap/cache/*.php

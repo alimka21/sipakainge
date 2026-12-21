@@ -136,7 +136,7 @@ export const TeacherSupervisionDashboardView: React.FC<TeacherSupervisionDashboa
       <PublicNavbar currentScreen="teacher_dashboard" onNavigate={onNavigate} />
 
       {/* Main Container */}
-      <main className="w-full pt-20 flex-1 pb-20">
+      <main className="w-full flex-1 pb-20">
         {/* Breadcrumb Context Bar */}
         <div className="border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-md sm:px-8">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">

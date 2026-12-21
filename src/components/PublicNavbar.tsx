@@ -18,7 +18,7 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({ currentScreen, onNav
         setTimeout(() => {
           const el = document.querySelector(hash);
           if (el) el.scrollIntoView({ behavior: 'smooth' });
-        }, 150);
+        }, 160);
       }
     } else if (hash) {
       const el = document.querySelector(hash);
@@ -26,157 +26,198 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({ currentScreen, onNav
     }
   };
 
+  const navLinkClass = (active: boolean) =>
+    `rounded-lg px-3 py-2 text-sm font-medium transition ${
+      active
+        ? 'bg-brand-50 text-brand-700 font-semibold'
+        : 'text-slate-700 hover:bg-brand-50 hover:text-brand-700'
+    }`;
+
   return (
-    <header className="fixed top-0 left-0 right-0 w-full z-50 bg-white/95 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-slate-100">
-      <div className="h-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 flex items-center justify-between gap-4">
-        {/* Brand Text Identity dengan Logo Sekolah */}
-        <div
-          onClick={() => handleNavClick('landing')}
-          className="flex items-center gap-3 cursor-pointer group"
-        >
-          <SchoolLogo className="h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-white shadow-xs p-0.5 ring-1 ring-teal-600/30 shrink-0 group-hover:scale-105 transition-transform" />
-          <div className="flex flex-col">
-            <span className="text-xl font-black tracking-tight text-[#00685f] group-hover:text-[#008378] transition-colors">
-              SIPAKAINGE
+    <div className="sticky top-0 z-50 w-full">
+      {/* Bilah informasi atas (diadaptasi dari websekolah-lite) */}
+      <div className="hidden bg-brand-950 text-xs text-brand-100/80 md:block">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 py-2">
+          <div className="flex items-center gap-5">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-sm text-gold-400">verified</span>
+              Akreditasi A Unggul • Model Percontohan Kota Makassar
             </span>
-            <span className="text-[10px] sm:text-[11px] text-slate-500 uppercase tracking-wider font-bold">
-              UPT SPF SD NEGERI PERCONTOHAN PAM
+            <span className="inline-flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-sm text-gold-400">location_on</span>
+              Makassar, Sulawesi Selatan
             </span>
           </div>
-        </div>
-
-        {/* Desktop Navigation Links — Bersih & Tanpa Teks Publik / Tanpa Icon Rekap */}
-        <nav className="hidden lg:flex items-center gap-1.5">
-          <button
-            onClick={() => handleNavClick('landing', '#beranda')}
-            className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-all ${
-              currentScreen === 'landing'
-                ? 'bg-[#00685f] text-white shadow-sm'
-                : 'text-slate-600 hover:text-[#00685f] hover:bg-[#eff4ff]'
-            }`}
-          >
-            Beranda
-          </button>
-
-          <button
-            onClick={() => handleNavClick('student_dashboard')}
-            className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-all ${
-              currentScreen === 'student_dashboard'
-                ? 'bg-[#00685f] text-white shadow-sm'
-                : 'text-slate-600 hover:text-[#00685f] hover:bg-[#eff4ff]'
-            }`}
-            title="Rekapan Pembiasaan 7 Kebiasaan Anak Indonesia Hebat (7 KAIH) Murid"
-          >
-            <span>Rekap 7 KAIH (Murid)</span>
-          </button>
-
-          <button
-            onClick={() => handleNavClick('teacher_dashboard')}
-            className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-all ${
-              currentScreen === 'teacher_dashboard'
-                ? 'bg-[#00685f] text-white shadow-sm'
-                : 'text-slate-600 hover:text-[#00685f] hover:bg-[#eff4ff]'
-            }`}
-            title="Rekapan Siklus Supervisi Klinis Guru (1 Semester 1 Kali)"
-          >
-            <span>Rekap Supervisi (Guru)</span>
-          </button>
-
-          <button
-            onClick={() => handleNavClick('landing', '#filosofi')}
-            className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:text-[#00685f] hover:bg-[#eff4ff] rounded-lg transition-all"
-          >
-            Filosofi & Profil
-          </button>
-
-          <button
-            onClick={() => handleNavClick('landing', '#alur-supervisi')}
-            className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:text-[#00685f] hover:bg-[#eff4ff] rounded-lg transition-all"
-          >
-            Alur Supervisi
-          </button>
-        </nav>
-
-        {/* Right Action: Masuk ke Ruang Kerja Manajemen Data */}
-        <div className="flex items-center gap-2 sm:gap-3">
           <button
             onClick={() => onNavigate('login')}
-            className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-[#00685f] text-white hover:bg-[#008378] transition-all shadow-sm hover:shadow"
-            title="Masuk ke Ruang Kerja Manajemen Data (Kepala Sekolah, Guru, Orang Tua)"
+            className="font-medium text-brand-100/90 transition hover:text-gold-300"
           >
-            <span className="material-symbols-outlined text-base">lock_open</span>
-            <span>Masuk Ruang Kerja</span>
-          </button>
-
-          {/* Mobile Menu Hamburger */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
-            aria-label="Buka Menu"
-          >
-            <span className="material-symbols-outlined text-2xl">
-              {mobileMenuOpen ? 'close' : 'menu'}
-            </span>
+            Masuk Staf, Guru &amp; Orang Tua &rarr;
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer Menu */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-slate-100 bg-white px-4 py-4 space-y-2 shadow-lg animate-fade-in">
+      {/* Header utama sticky */}
+      <header className="border-b border-slate-200/70 bg-white/90 backdrop-blur-xl shadow-xs">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          {/* Identitas Sekolah */}
           <button
+            type="button"
             onClick={() => handleNavClick('landing', '#beranda')}
-            className={`w-full text-left px-3.5 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 ${
-              currentScreen === 'landing' ? 'bg-[#00685f] text-white' : 'text-slate-700 hover:bg-slate-50'
-            }`}
+            className="flex min-w-0 items-center gap-3 text-left group"
           >
-            <span className="material-symbols-outlined text-base">home</span>
-            Beranda
+            <SchoolLogo className="h-11 w-11 shrink-0 rounded-full bg-white p-0.5 shadow-xs ring-1 ring-brand-700/20 transition-transform group-hover:scale-105" />
+            <span className="min-w-0">
+              <span className="block truncate font-display text-base font-extrabold leading-tight text-brand-950 sm:text-lg">
+                SIPAKAINGE
+              </span>
+              <span className="block truncate text-[11px] font-medium text-slate-500">
+                UPT SPF SD Negeri Percontohan PAM
+              </span>
+            </span>
           </button>
-          <button
-            onClick={() => handleNavClick('student_dashboard')}
-            className={`w-full text-left px-3.5 py-2.5 rounded-lg text-xs font-semibold ${
-              currentScreen === 'student_dashboard' ? 'bg-[#00685f] text-white' : 'text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            Rekap 7 KAIH (Murid)
-          </button>
-          <button
-            onClick={() => handleNavClick('teacher_dashboard')}
-            className={`w-full text-left px-3.5 py-2.5 rounded-lg text-xs font-semibold ${
-              currentScreen === 'teacher_dashboard' ? 'bg-[#00685f] text-white' : 'text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            Rekap Supervisi (Guru)
-          </button>
-          <button
-            onClick={() => handleNavClick('landing', '#filosofi')}
-            className="w-full text-left px-3.5 py-2.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2"
-          >
-            <span className="material-symbols-outlined text-base">auto_stories</span>
-            Filosofi & Profil
-          </button>
-          <button
-            onClick={() => handleNavClick('landing', '#alur-supervisi')}
-            className="w-full text-left px-3.5 py-2.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2"
-          >
-            <span className="material-symbols-outlined text-base">route</span>
-            Alur Supervisi
-          </button>
-          <div className="pt-2 border-t border-slate-100">
+
+          {/* Navigasi Desktop */}
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigasi utama">
             <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onNavigate('login');
-              }}
-              className="w-full py-2.5 rounded-xl text-xs font-bold text-center bg-[#00685f] text-white flex items-center justify-center gap-2"
+              type="button"
+              onClick={() => handleNavClick('landing', '#beranda')}
+              className={navLinkClass(currentScreen === 'landing')}
+            >
+              Beranda
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavClick('student_dashboard')}
+              className={navLinkClass(currentScreen === 'student_dashboard')}
+              title="Rekapan Pembiasaan 7 Kebiasaan Anak Indonesia Hebat (7 KAIH) Murid"
+            >
+              Rekap 7 KAIH
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavClick('teacher_dashboard')}
+              className={navLinkClass(currentScreen === 'teacher_dashboard')}
+              title="Rekapan Siklus Supervisi Klinis Guru"
+            >
+              Rekap Supervisi
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavClick('landing', '#sambutan')}
+              className={navLinkClass(false)}
+            >
+              Sambutan
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavClick('landing', '#filosofi')}
+              className={navLinkClass(false)}
+            >
+              Filosofi
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavClick('landing', '#alur-supervisi')}
+              className={navLinkClass(false)}
+            >
+              Alur Supervisi
+            </button>
+          </nav>
+
+          {/* Aksi kanan & menu mobile */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('login')}
+              className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-brand-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-800 sm:px-5 sm:text-sm"
             >
               <span className="material-symbols-outlined text-base">lock_open</span>
-              Masuk Ruang Kerja Manajemen Data
+              <span>Masuk Ruang Kerja</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="grid h-10 w-10 place-items-center rounded-lg text-brand-950 transition hover:bg-brand-50 lg:hidden"
+              aria-label="Buka menu navigasi"
+            >
+              <span className="material-symbols-outlined text-2xl">
+                {mobileMenuOpen ? 'close' : 'menu'}
+              </span>
             </button>
           </div>
         </div>
-      )}
-    </header>
+
+        {/* Drawer Mobile */}
+        {mobileMenuOpen && (
+          <div className="border-t border-slate-100 bg-white px-4 py-4 shadow-xl lg:hidden">
+            <nav className="space-y-1">
+              <button
+                type="button"
+                onClick={() => handleNavClick('landing', '#beranda')}
+                className="flex w-full items-center gap-2.5 rounded-xl px-4 py-2.5 text-left text-sm font-medium text-slate-800 hover:bg-brand-50"
+              >
+                <span className="material-symbols-outlined text-lg text-brand-700">home</span>
+                Beranda
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavClick('student_dashboard')}
+                className="flex w-full items-center gap-2.5 rounded-xl px-4 py-2.5 text-left text-sm font-medium text-slate-800 hover:bg-brand-50"
+              >
+                <span className="material-symbols-outlined text-lg text-brand-700">diversity_1</span>
+                Rekap 7 KAIH (Murid)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavClick('teacher_dashboard')}
+                className="flex w-full items-center gap-2.5 rounded-xl px-4 py-2.5 text-left text-sm font-medium text-slate-800 hover:bg-brand-50"
+              >
+                <span className="material-symbols-outlined text-lg text-brand-700">school</span>
+                Rekap Supervisi (Guru)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavClick('landing', '#sambutan')}
+                className="flex w-full items-center gap-2.5 rounded-xl px-4 py-2.5 text-left text-sm font-medium text-slate-800 hover:bg-brand-50"
+              >
+                <span className="material-symbols-outlined text-lg text-brand-700">record_voice_over</span>
+                Sambutan Kepala Sekolah
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavClick('landing', '#filosofi')}
+                className="flex w-full items-center gap-2.5 rounded-xl px-4 py-2.5 text-left text-sm font-medium text-slate-800 hover:bg-brand-50"
+              >
+                <span className="material-symbols-outlined text-lg text-brand-700">auto_stories</span>
+                Filosofi &amp; 7 KAIH
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavClick('landing', '#alur-supervisi')}
+                className="flex w-full items-center gap-2.5 rounded-xl px-4 py-2.5 text-left text-sm font-medium text-slate-800 hover:bg-brand-50"
+              >
+                <span className="material-symbols-outlined text-lg text-brand-700">route</span>
+                Alur Supervisi Klinis
+              </button>
+            </nav>
+            <div className="mt-3 border-t border-slate-100 pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onNavigate('login');
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm"
+              >
+                <span className="material-symbols-outlined text-base">lock_open</span>
+                Masuk Ruang Kerja
+              </button>
+            </div>
+          </div>
+        )}
+      </header>
+    </div>
   );
 };

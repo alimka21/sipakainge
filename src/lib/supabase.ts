@@ -1,102 +1,99 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { TeacherRecord, MuridRecord, DayHabitLog, RombelRecord, PrayerTimesChecklist, SupervisionSession } from '../types';
 import { INITIAL_TEACHERS, INITIAL_MURID, INITIAL_ROMBEL } from '../data/mockData';
 import { formatWitaDate, formatWitaDateTime, formatWitaShortDate, getAcademicPeriod, now, witaDateKey } from './time';
 
-// Ambil URL & Key dari Vite Environment Variables atau LocalStorage (setting fleksibel)
-const getSupabaseEnv = () => {
-  const envUrl = import.meta.env.VITE_SUPABASE_URL || '';
-  const envKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+// ==============================================================================
+// KONFIGURASI LARAVEL API (HOSTINGER MYSQL BACKEND)
+// File ini tetap mempertahankan nama ekspor yang sama agar seluruh view React
+// bekerja tanpa perubahan invasif.
+// ==============================================================================
 
-  const localUrl = typeof window !== 'undefined' ? localStorage.getItem('sipakainge_supabase_url') || '' : '';
-  const localKey = typeof window !== 'undefined' ? localStorage.getItem('sipakainge_supabase_anon_key') || '' : '';
-
-  return {
-    url: localUrl || envUrl,
-    key: localKey || envKey,
-  };
+const getApiBaseUrl = (): string => {
+  const localUrl = typeof window !== 'undefined' ? localStorage.getItem('sipakainge_api_url') || '' : '';
+  const envUrl = import.meta.env.VITE_API_BASE_URL || '';
+  const raw = (localUrl || envUrl || '/api/v1').trim();
+  return raw.replace(/\/+$/, '');
 };
-
-const { url: supabaseUrl, key: supabaseAnonKey } = getSupabaseEnv();
 
 export const isSupabaseConfigured = (): boolean => {
-  const { url, key } = getSupabaseEnv();
-  return Boolean(
-    url &&
-    key &&
-    url.startsWith('https://') &&
-    !url.includes('your-project-id') &&
-    !key.includes('your-anon-public-key')
-  );
+  // Backend Laravel API selalu tersedia di domain yang sama (/api/v1) atau VITE_API_BASE_URL
+  return Boolean(getApiBaseUrl());
 };
 
-export const supabase: SupabaseClient | null = isSupabaseConfigured()
-  ? createClient(supabaseUrl, supabaseAnonKey)
-  : null;
+// Dipertahankan null untuk kompatibilitas ekspor lama (tidak dipakai langsung oleh view).
+export const supabase = null;
+
+async function apiRequest<T = any>(path: string, init: RequestInit = {}): Promise<T> {
+  const url = `${getApiBaseUrl()}${path.startsWith('/') ? path : `/${path}`}`;
+  const isFormData = typeof FormData !== 'undefined' && init.body instanceof FormData;
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
+    ...((init.headers as Record<string, string>) || {}),
+  };
+
+  const res = await fetch(url, { ...init, headers });
+  const text = await res.text();
+  let json: any = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = null;
+  }
+
+  if (!res.ok) {
+    const msg = json?.message || `HTTP ${res.status}: ${res.statusText}`;
+    throw new Error(msg);
+  }
+  return json as T;
+}
 
 /**
- * Tes koneksi ke instance Supabase
+ * Tes koneksi ke backend Laravel API & database MySQL
  */
 export async function testSupabaseConnection(): Promise<{ success: boolean; message: string }> {
-  const { url, key } = getSupabaseEnv();
-  if (!url || !key) {
-    return {
-      success: false,
-      message: 'Supabase URL atau Anon Key belum diatur di .env atau Pengaturan Database.',
-    };
-  }
-
   try {
-    const client = createClient(url, key);
-    // Cek query sederhana
-    const { error } = await client.from('teachers').select('id').limit(1);
-    if (error && error.code !== 'PGRST116') {
-      // Jika tabel belum dibuat tapi koneksi API berhasil
-      if (error.message.includes('relation "teachers" does not exist') || error.code === '42P01') {
-        return {
-          success: true,
-          message: 'Terhubung ke Supabase! (Catatan: Tabel belum dibuat, silakan jalankan SQL Schema).',
-        };
-      }
-      return { success: false, message: error.message };
-    }
-    return { success: true, message: 'Koneksi ke database Supabase berhasil dan siap digunakan!' };
+    const res = await apiRequest<{ success: boolean; message: string }>('/health', { method: 'GET' });
+    return {
+      success: Boolean(res?.success),
+      message: res?.message || 'Koneksi ke database MySQL (Laravel API) berhasil dan siap digunakan!',
+    };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
-    return { success: false, message: `Gagal menghubungi Supabase: ${msg}` };
+    return { success: false, message: `Gagal menghubungi Laravel API: ${msg}` };
   }
 }
 
 /**
- * Simpan konfigurasi manual Supabase di runtime
+ * Simpan konfigurasi manual URL API di runtime (opsional, default '/api/v1')
  */
-export function saveSupabaseConfig(url: string, anonKey: string) {
+export function saveSupabaseConfig(url: string, _anonKey?: string) {
   if (typeof window !== 'undefined') {
-    localStorage.setItem('sipakainge_supabase_url', url.trim());
-    localStorage.setItem('sipakainge_supabase_anon_key', anonKey.trim());
+    const cleaned = url.trim().replace(/\/+$/, '');
+    if (cleaned) {
+      localStorage.setItem('sipakainge_api_url', cleaned);
+    }
   }
 }
 
 /**
- * Hapus konfigurasi Supabase dari localStorage
+ * Reset konfigurasi URL API ke bawaan (/api/v1)
  */
 export function clearSupabaseConfig() {
   if (typeof window !== 'undefined') {
-    localStorage.removeItem('sipakainge_supabase_url');
-    localStorage.removeItem('sipakainge_supabase_anon_key');
+    localStorage.removeItem('sipakainge_api_url');
   }
 }
 
 export function getCurrentSupabaseConfig() {
-  return getSupabaseEnv();
+  return {
+    url: getApiBaseUrl(),
+    key: 'laravel-mysql-api',
+  };
 }
 
 // ==============================================================================
 // PEMETAAN BARIS DATABASE (snake_case) <-> MODEL APLIKASI (camelCase)
-// Tabel `teachers`/`murid`/`rombel` di Supabase memakai snake_case; tipe
-// TeacherRecord/MuridRecord/RombelRecord di aplikasi memakai camelCase.
-// Jangan pernah `data as TeacherRecord[]` langsung dari Supabase — field-nya
-// tidak akan pernah cocok (mis. `is_observer` vs `isObserver`).
 // ==============================================================================
 
 const DEFAULT_PRAYERS: PrayerTimesChecklist = {
@@ -133,7 +130,7 @@ function teacherRowToRecord(row: any): TeacherRecord {
     stageBadgeType: row.stage_badge_type || 'neutral',
     score: row.score ?? undefined,
     notes: row.notes ?? undefined,
-    isObserver: row.is_observer ?? false,
+    isObserver: Boolean(row.is_observer),
     assignedObserverName: row.assigned_observer_name ?? undefined,
     assignedAt: row.assigned_at ?? undefined,
   };
@@ -187,7 +184,7 @@ function muridRowToRecord(row: any): MuridRecord {
     wakeUpTime: row.wake_up_time || '05:00',
     bedTime: row.bed_time || '21:00',
     habits: row.habits || {},
-    prayers: row.prayers || DEFAULT_PRAYERS,
+    prayers: row.prayers && Object.keys(row.prayers).length ? row.prayers : DEFAULT_PRAYERS,
     notes: row.notes ?? undefined,
   };
 }
@@ -236,45 +233,18 @@ function rombelRecordToRow(r: RombelRecord) {
 export type SupabaseWriteResult = {
   success: boolean;
   message?: string;
-  /** Saved, but without username/password columns — the DB hasn't run the latest supabase-schema.sql yet. */
   accountColumnsMissing?: boolean;
 };
-
-// Account columns added 2026-10-01. Until the school re-runs supabase-schema.sql,
-// PostgREST rejects any write that mentions them ("Could not find the
-// 'password_hash' column ... in the schema cache"); retrying without them
-// keeps ordinary guru/murid saves working in the meantime.
-const ACCOUNT_COLUMNS = ['username', 'password_hash', 'parent_password_hash'];
-const isMissingAccountColumn = (message: string) =>
-  /schema cache|column/i.test(message) && ACCOUNT_COLUMNS.some((c) => message.includes(c));
-const stripAccountColumns = (row: Record<string, unknown>) => {
-  const copy = { ...row };
-  ACCOUNT_COLUMNS.forEach((c) => delete copy[c]);
-  return copy;
-};
-
-async function upsertWithAccountFallback(table: string, rows: Record<string, unknown>[]): Promise<SupabaseWriteResult> {
-  if (!supabase) return { success: true };
-  const { error } = await supabase.from(table).upsert(rows, { onConflict: 'id' });
-  if (!error) return { success: true };
-  if (!isMissingAccountColumn(error.message)) return { success: false, message: error.message };
-  const retry = await supabase.from(table).upsert(rows.map(stripAccountColumns), { onConflict: 'id' });
-  return retry.error ? { success: false, message: retry.error.message } : { success: true, accountColumnsMissing: true };
-}
 
 /**
  * Data Access Layer (DAL) untuk Teachers
  */
 export async function getTeachersData(): Promise<TeacherRecord[]> {
-  if (!isSupabaseConfigured() || !supabase) return INITIAL_TEACHERS;
   try {
-    const { data, error } = await supabase.from('teachers').select('*').order('name');
-    if (error) {
-      console.warn('getTeachersData:', error.message);
-      return INITIAL_TEACHERS;
-    }
-    return (data || []).map(teacherRowToRecord);
-  } catch {
+    const res = await apiRequest<{ data: any[] }>('/teachers', { method: 'GET' });
+    return (res?.data || []).map(teacherRowToRecord);
+  } catch (err) {
+    console.warn('getTeachersData:', err instanceof Error ? err.message : err);
     return INITIAL_TEACHERS;
   }
 }
@@ -283,15 +253,11 @@ export async function getTeachersData(): Promise<TeacherRecord[]> {
  * Data Access Layer (DAL) untuk Murid
  */
 export async function getMuridData(): Promise<MuridRecord[]> {
-  if (!isSupabaseConfigured() || !supabase) return INITIAL_MURID;
   try {
-    const { data, error } = await supabase.from('murid').select('*').order('name');
-    if (error) {
-      console.warn('getMuridData:', error.message);
-      return INITIAL_MURID;
-    }
-    return (data || []).map(muridRowToRecord);
-  } catch {
+    const res = await apiRequest<{ data: any[] }>('/murid', { method: 'GET' });
+    return (res?.data || []).map(muridRowToRecord);
+  } catch (err) {
+    console.warn('getMuridData:', err instanceof Error ? err.message : err);
     return INITIAL_MURID;
   }
 }
@@ -300,28 +266,22 @@ export async function getMuridData(): Promise<MuridRecord[]> {
  * Data Access Layer (DAL) untuk Rombel / Kelas
  */
 export async function getRombelData(): Promise<RombelRecord[]> {
-  if (!isSupabaseConfigured() || !supabase) return INITIAL_ROMBEL;
   try {
-    const { data, error } = await supabase.from('rombel').select('*').order('name');
-    if (error) {
-      console.warn('getRombelData:', error.message);
-      return INITIAL_ROMBEL;
-    }
-    return (data || []).map(rombelRowToRecord);
-  } catch {
+    const res = await apiRequest<{ data: any[] }>('/rombel', { method: 'GET' });
+    return (res?.data || []).map(rombelRowToRecord);
+  } catch (err) {
+    console.warn('getRombelData:', err instanceof Error ? err.message : err);
     return INITIAL_ROMBEL;
   }
 }
 
-/**
- * Simpan (tambah/edit) satu atau banyak guru ke Supabase. No-op (dianggap
- * berhasil) jika Supabase belum dikonfigurasi, supaya aplikasi tetap bisa
- * dipakai tanpa database — data tetap tersimpan di state lokal seperti biasa.
- */
 export async function upsertTeachers(teachers: TeacherRecord[]): Promise<SupabaseWriteResult> {
-  if (!isSupabaseConfigured() || !supabase) return { success: true };
   try {
-    return await upsertWithAccountFallback('teachers', teachers.map(teacherRecordToRow));
+    await apiRequest('/teachers/upsert', {
+      method: 'POST',
+      body: JSON.stringify({ rows: teachers.map(teacherRecordToRow) }),
+    });
+    return { success: true };
   } catch (err) {
     return { success: false, message: err instanceof Error ? err.message : String(err) };
   }
@@ -332,23 +292,21 @@ export async function upsertTeacher(teacher: TeacherRecord): Promise<SupabaseWri
 }
 
 export async function deleteTeacherRemote(id: string): Promise<SupabaseWriteResult> {
-  if (!isSupabaseConfigured() || !supabase) return { success: true };
   try {
-    const { error } = await supabase.from('teachers').delete().eq('id', id);
-    return error ? { success: false, message: error.message } : { success: true };
+    await apiRequest(`/teachers/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    return { success: true };
   } catch (err) {
     return { success: false, message: err instanceof Error ? err.message : String(err) };
   }
 }
 
-/**
- * Simpan (tambah/edit) satu atau banyak murid ke Supabase. Sama seperti
- * upsertTeachers — no-op jika belum terkoneksi.
- */
 export async function upsertMuridList(murid: MuridRecord[]): Promise<SupabaseWriteResult> {
-  if (!isSupabaseConfigured() || !supabase) return { success: true };
   try {
-    return await upsertWithAccountFallback('murid', murid.map(muridRecordToRow));
+    await apiRequest('/murid/upsert', {
+      method: 'POST',
+      body: JSON.stringify({ rows: murid.map(muridRecordToRow) }),
+    });
+    return { success: true };
   } catch (err) {
     return { success: false, message: err instanceof Error ? err.message : String(err) };
   }
@@ -359,53 +317,44 @@ export async function upsertMurid(murid: MuridRecord): Promise<SupabaseWriteResu
 }
 
 export async function deleteMuridRemote(id: string): Promise<SupabaseWriteResult> {
-  if (!isSupabaseConfigured() || !supabase) return { success: true };
   try {
-    const { error } = await supabase.from('murid').delete().eq('id', id);
-    return error ? { success: false, message: error.message } : { success: true };
+    await apiRequest(`/murid/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    return { success: true };
   } catch (err) {
     return { success: false, message: err instanceof Error ? err.message : String(err) };
   }
 }
 
-/**
- * Simpan (tambah/edit) satu rombel/kelas ke Supabase.
- */
 export async function upsertRombel(rombel: RombelRecord): Promise<SupabaseWriteResult> {
-  if (!isSupabaseConfigured() || !supabase) return { success: true };
   try {
-    const { error } = await supabase.from('rombel').upsert(rombelRecordToRow(rombel), { onConflict: 'id' });
-    return error ? { success: false, message: error.message } : { success: true };
+    await apiRequest('/rombel/upsert', {
+      method: 'POST',
+      body: JSON.stringify({ row: rombelRecordToRow(rombel) }),
+    });
+    return { success: true };
   } catch (err) {
     return { success: false, message: err instanceof Error ? err.message : String(err) };
   }
 }
 
 export async function deleteRombelRemote(id: string): Promise<SupabaseWriteResult> {
-  if (!isSupabaseConfigured() || !supabase) return { success: true };
   try {
-    const { error } = await supabase.from('rombel').delete().eq('id', id);
-    return error ? { success: false, message: error.message } : { success: true };
+    await apiRequest(`/rombel/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    return { success: true };
   } catch (err) {
     return { success: false, message: err instanceof Error ? err.message : String(err) };
   }
 }
 
-/**
- * Pengaturan akun Kepala Sekolah dari `school_settings` (satu-satunya baris,
- * id = 1): foto, nama, dan hash kata sandi. `select('*')` supaya tetap jalan
- * di DB yang belum punya kolom `principal_password_hash`. Null = belum ada /
- * belum dikonfigurasi, pemanggil memakai nilai bawaan.
- */
 export async function getSchoolSettings(): Promise<{
   photoUrl: string | null;
   principalName: string | null;
   principalPasswordHash: string | null;
 } | null> {
-  if (!isSupabaseConfigured() || !supabase) return null;
   try {
-    const { data, error } = await supabase.from('school_settings').select('*').eq('id', 1).maybeSingle();
-    if (error || !data) return null;
+    const res = await apiRequest<{ data: any }>('/school-settings', { method: 'GET' });
+    const data = res?.data;
+    if (!data) return null;
     return {
       photoUrl: data.principal_photo_url || null,
       principalName: data.principal_name || null,
@@ -416,65 +365,46 @@ export async function getSchoolSettings(): Promise<{
   }
 }
 
-/** Simpan nama dan/atau hash kata sandi Kepala Sekolah (baris id = 1). */
 export async function updatePrincipalAccount(fields: {
   principalName?: string;
   principalPasswordHash?: string | null;
 }): Promise<SupabaseWriteResult> {
-  if (!isSupabaseConfigured() || !supabase) return { success: true };
-  const row: Record<string, unknown> = {};
-  if (fields.principalName !== undefined) row.principal_name = fields.principalName;
-  if (fields.principalPasswordHash !== undefined) row.principal_password_hash = fields.principalPasswordHash;
+  const payload: Record<string, unknown> = {};
+  if (fields.principalName !== undefined) payload.principal_name = fields.principalName;
+  if (fields.principalPasswordHash !== undefined) payload.principal_password_hash = fields.principalPasswordHash;
   try {
-    const { error } = await supabase.from('school_settings').update(row).eq('id', 1);
-    if (!error) return { success: true };
-    if (/principal_password_hash/.test(error.message)) {
-      return { success: false, accountColumnsMissing: true, message: error.message };
-    }
-    return { success: false, message: error.message };
-  } catch (err) {
-    return { success: false, message: err instanceof Error ? err.message : String(err) };
-  }
-}
-
-/**
- * Simpan foto profil Kepala Sekolah. Baris `school_settings` (id = 1) sudah
- * diisi oleh seed di supabase-schema.sql, jadi ini biasanya UPDATE murni;
- * upsert dipakai sebagai jaga-jaga kalau baris itu belum ada sama sekali.
- */
-export async function updatePrincipalPhoto(photoUrl: string): Promise<SupabaseWriteResult> {
-  if (!isSupabaseConfigured() || !supabase) return { success: true };
-  try {
-    const { data, error } = await supabase
-      .from('school_settings')
-      .update({ principal_photo_url: photoUrl })
-      .eq('id', 1)
-      .select('id');
-    if (error) return { success: false, message: error.message };
-    if (!data || data.length === 0) {
-      const { error: upsertError } = await supabase
-        .from('school_settings')
-        .upsert({ id: 1, principal_name: 'Kepala Sekolah', principal_photo_url: photoUrl }, { onConflict: 'id' });
-      if (upsertError) return { success: false, message: upsertError.message };
-    }
+    await apiRequest('/school-settings', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
     return { success: true };
   } catch (err) {
     return { success: false, message: err instanceof Error ? err.message : String(err) };
   }
 }
 
-/**
- * Data Access Layer (DAL) untuk Simpan Kebiasaan 7 KAIH
- */
+export async function updatePrincipalPhoto(photoUrl: string): Promise<SupabaseWriteResult> {
+  try {
+    await apiRequest('/school-settings/photo', {
+      method: 'POST',
+      body: JSON.stringify({ principal_photo_url: photoUrl }),
+    });
+    return { success: true };
+  } catch (err) {
+    return { success: false, message: err instanceof Error ? err.message : String(err) };
+  }
+}
+
 export async function recordDailyHabit(
   muridId: string,
   date: string,
   logData: Partial<DayHabitLog> & { habits?: Record<number, boolean> }
 ): Promise<boolean> {
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      const { error } = await supabase.from('daily_habits').upsert(
-        {
+  try {
+    await apiRequest('/daily-habits/upsert', {
+      method: 'POST',
+      body: JSON.stringify({
+        row: {
           murid_id: muridId,
           date,
           wake_up_time: logData.wakeUpTime,
@@ -482,31 +412,25 @@ export async function recordDailyHabit(
           habits: logData.habits || {},
           prayers: logData.prayers || {},
           notes: logData.notes,
-          updated_at: now().toISOString(),
         },
-        { onConflict: 'murid_id,date' }
-      );
-      return !error;
-    } catch {
-      return false;
-    }
+      }),
+    });
+    return true;
+  } catch {
+    return false;
   }
-  return true;
 }
 
-/** URL Storage RPP sesi ini, atau '' bila berkasnya tidak pernah sampai ke Storage. */
+/** URL dokumen RPP (mendukung path relatif Laravel `/api/v1/rpp/files/...` maupun URL absolut `https://...`). */
 export function resolveRppFileUrl(rppUrl?: string): string {
-  return rppUrl && /^https?:\/\//.test(rppUrl) && !rppUrl.includes('mock-supabase-storage.local') ? rppUrl : '';
+  if (!rppUrl || rppUrl.includes('mock-supabase-storage.local')) return '';
+  if (/^https?:\/\//.test(rppUrl)) return rppUrl;
+  if (rppUrl.startsWith('/api/') || rppUrl.startsWith('/storage/')) return rppUrl;
+  return '';
 }
 
 /**
- * Mengunggah dokumen RPP/Modul Ajar ke Supabase Storage (`rpp_bucket`).
- * Satu berkas per guru per semester (`<teacherId>/<semester>.<ext>`): unggah
- * ulang MENIMPA berkas lama, bukan menambah berkas baru. URL diberi `?v=` agar
- * browser/CDN tidak menampilkan versi lama.
- * Gagal (success: false) bila Storage belum diatur atau unggahan ditolak —
- * jangan pernah melaporkan "berhasil" untuk berkas yang tidak tersimpan,
- * karena Kepala Sekolah lalu melihat nama berkas tanpa isi.
+ * Mengunggah dokumen RPP/Modul Ajar ke Laravel Storage (`storage/app/public/rpp`).
  */
 export async function uploadRPPDocument(file: File, teacherId: string): Promise<{
   success: boolean;
@@ -520,45 +444,31 @@ export async function uploadRPPDocument(file: File, teacherId: string): Promise<
   const sizeStr = `${(file.size / (1024 * 1024)).toFixed(1)} MB`;
   const base = { name: file.name, size: sizeStr, date: dateStr };
 
-  if (!isSupabaseConfigured() || !supabase) {
-    return { ...base, success: false, message: '❌ Berkas tidak terunggah: koneksi database/Storage belum diatur.' };
-  }
-  const ext = (file.name.match(/\.(pdf|docx?)$/i)?.[1] || 'pdf').toLowerCase();
-  const folder = `${teacherId}/${currentSupervisionSemester().replace(/[^A-Za-z0-9]+/g, '_')}`;
-  const path = `${folder}.${ext}`;
+  const form = new FormData();
+  form.append('file', file);
+  form.append('teacher_id', teacherId);
+  form.append('semester', currentSupervisionSemester());
+
   try {
-    const { error } = await supabase.storage
-      .from('rpp_bucket')
-      .upload(path, file, { cacheControl: '60', upsert: true, contentType: file.type || undefined });
-    if (error) {
-      console.warn('Storage upload error:', error);
-      return { ...base, success: false, message: `❌ Berkas tidak terunggah: ${error.message}` };
-    }
-    // Berkas lama dengan ekstensi lain (mis. dulu .docx, sekarang .pdf). Butuh
-    // policy DELETE rpp_bucket_hapus; kalau belum ada, berkas lama hanya tertinggal.
-    const stale = ['pdf', 'doc', 'docx'].filter((e) => e !== ext).map((e) => `${folder}.${e}`);
-    supabase.storage.from('rpp_bucket').remove(stale).then(({ error: rmError }) => {
-      if (rmError) console.warn('Hapus RPP lama gagal:', rmError.message);
+    const res = await apiRequest<{ success: boolean; url?: string; message?: string }>('/rpp/upload', {
+      method: 'POST',
+      body: form,
     });
-    const { data: publicUrlData } = supabase.storage.from('rpp_bucket').getPublicUrl(path);
-    return { ...base, success: true, url: `${publicUrlData.publicUrl}?v=${Date.now()}` };
+    if (!res?.success || !res.url) {
+      return { ...base, success: false, message: `❌ Berkas tidak terunggah: ${res?.message || 'gagal'}` };
+    }
+    return { ...base, success: true, url: res.url };
   } catch (err: any) {
     return { ...base, success: false, message: `❌ Berkas tidak terunggah: ${err?.message || 'koneksi gagal'}` };
   }
 }
 
-
 // ==============================================================================
 // DATA HARIAN MURID — 7 KAIH, presensi, nilai, portofolio, prestasi
-// Di aplikasi data ini menempel ad hoc di objek murid (`(m as any).attendance`
-// dst., lihat CLAUDE.md); di database masing-masing punya tabel sendiri.
-// `syncMuridChanges(prev, next)` membandingkan dua versi daftar murid dan hanya
-// menulis yang berubah, jadi view cukup memanggil onUpdateMuridList seperti biasa.
 // ==============================================================================
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** ID untuk catatan baru (presensi/nilai/portofolio/prestasi) — kolom `id` di DB bertipe UUID. */
 export function newRecordId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -569,41 +479,30 @@ export function newRecordId(): string {
 
 const PRESTASI_TINGKAT = ['Kelas', 'Sekolah', 'Kecamatan', 'Kota', 'Provinsi', 'Nasional'];
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
-// 'YYYY-MM-DD' dibaca sebagai siang WITA supaya tanggalnya tidak bergeser saat diformat.
 const dateFromKey = (key: string) => new Date(`${key}T12:00:00+08:00`);
 
-/** Ambil semua baris (PostgREST membatasi 1000 baris per permintaan). */
-async function selectAll(table: string, build?: (q: any) => any): Promise<any[]> {
-  if (!supabase) return [];
-  const PAGE = 1000;
-  const rows: any[] = [];
-  for (let from = 0; ; from += PAGE) {
-    let q = supabase.from(table).select('*');
-    if (build) q = build(q);
-    const { data, error } = await q.order('created_at', { ascending: true }).range(from, from + PAGE - 1);
-    if (error) throw new Error(`${table}: ${error.message}`);
-    rows.push(...(data || []));
-    if (!data || data.length < PAGE) return rows;
-  }
-}
-
-/**
- * Muat catatan harian semua murid dari Supabase dan tempelkan ke objek murid
- * (bentuk yang sama seperti yang dibuat ClassHabitsInputView). Kalau gagal,
- * daftar murid dikembalikan apa adanya.
- */
 export async function attachStudentRecords(murid: MuridRecord[]): Promise<MuridRecord[]> {
-  if (!isSupabaseConfigured() || !supabase || murid.length === 0) return murid;
+  if (murid.length === 0) return murid;
   try {
     const { startYear } = getAcademicPeriod();
     const today = witaDateKey();
-    const [presensi, nilai, portofolio, prestasi, harian] = await Promise.all([
-      selectAll('presensi', (q) => q.gte('tanggal', `${startYear}-07-01`)),
-      selectAll('nilai_akademik'),
-      selectAll('portofolio'),
-      selectAll('prestasi'),
-      selectAll('daily_habits', (q) => q.eq('date', today)),
-    ]);
+    const params = new URLSearchParams({
+      presensi_from: `${startYear}-07-01`,
+      today,
+    });
+    const res = await apiRequest<{
+      data: {
+        presensi: any[];
+        nilai_akademik: any[];
+        portofolio: any[];
+        prestasi: any[];
+        daily_habits: any[];
+      };
+    }>(`/student-records?${params.toString()}`, { method: 'GET' });
+
+    const { presensi = [], nilai_akademik: nilai = [], portofolio = [], prestasi = [], daily_habits: harian = [] } =
+      res?.data || {};
+
     const byMurid = (rows: any[]) => {
       const map = new Map<string, any[]>();
       rows.forEach((r) => map.set(r.murid_id, [...(map.get(r.murid_id) || []), r]));
@@ -679,7 +578,6 @@ export async function attachStudentRecords(murid: MuridRecord[]): Promise<MuridR
 
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Item di `next` yang baru atau berubah dibanding `prev` (dicocokkan per `key`). */
 function changedItems(prev: any[] = [], next: any[] = [], key: string): any[] {
   const old = new Map(prev.map((x) => [x?.[key], x]));
   return next.filter((x) => !old.has(x?.[key]) || !sameJson(old.get(x?.[key]), x));
@@ -693,14 +591,7 @@ const flattenTasks = (academics: Record<string, any> = {}) =>
 const toDateKey = (item: any) => (item?.dateKey && DATE_KEY_RE.test(item.dateKey) ? item.dateKey : witaDateKey());
 const uuidOrNew = (id: unknown) => (typeof id === 'string' && UUID_RE.test(id) ? id : newRecordId());
 
-/**
- * Tulis ke Supabase semua perubahan data murid antara `prev` dan `next`:
- * baris murid (7 KAIH saat ini, jam bangun/tidur, catatan), jurnal hari ini
- * (`daily_habits`, termasuk validasi wali kelas), presensi, nilai, portofolio,
- * dan prestasi. Hanya murid yang objeknya berubah yang diperiksa.
- */
 export async function syncMuridChanges(prev: MuridRecord[], next: MuridRecord[]): Promise<SupabaseWriteResult> {
-  if (!isSupabaseConfigured() || !supabase) return { success: true };
   const before = new Map(prev.map((m) => [m.id, m]));
   const changed = next.filter((m) => before.has(m.id) && before.get(m.id) !== m);
   if (changed.length === 0) return { success: true };
@@ -768,28 +659,27 @@ export async function syncMuridChanges(prev: MuridRecord[], next: MuridRecord[])
   });
 
   const errors: string[] = [];
-  const run = async (label: string, write: () => PromiseLike<{ error: { message: string } | null }>) => {
-    try {
-      const { error } = await write();
-      if (error) errors.push(`${label}: ${error.message}`);
-    } catch (err) {
-      errors.push(`${label}: ${err instanceof Error ? err.message : String(err)}`);
-    }
-  };
-
-  // Baris murid dulu — tabel lain punya FK ke murid.id.
   if (coreRows.length) {
     const res = await upsertMuridList(coreRows);
     if (!res.success) errors.push(`murid: ${res.message}`);
   }
-  const db = supabase;
-  await Promise.all([
-    dailyRows.length && run('jurnal 7 KAIH', () => db.from('daily_habits').upsert(dailyRows, { onConflict: 'murid_id,date' })),
-    presensiRows.length && run('presensi', () => db.from('presensi').upsert(presensiRows, { onConflict: 'murid_id,tanggal' })),
-    nilaiRows.length && run('nilai', () => db.from('nilai_akademik').upsert(nilaiRows, { onConflict: 'id' })),
-    portoRows.length && run('portofolio', () => db.from('portofolio').upsert(portoRows, { onConflict: 'id' })),
-    prestasiRows.length && run('prestasi', () => db.from('prestasi').upsert(prestasiRows, { onConflict: 'id' })),
-  ]);
+
+  if (dailyRows.length || presensiRows.length || nilaiRows.length || portoRows.length || prestasiRows.length) {
+    try {
+      await apiRequest('/student-records/sync', {
+        method: 'POST',
+        body: JSON.stringify({
+          daily_habits: dailyRows,
+          presensi: presensiRows,
+          nilai_akademik: nilaiRows,
+          portofolio: portoRows,
+          prestasi: prestasiRows,
+        }),
+      });
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : String(err));
+    }
+  }
 
   return errors.length ? { success: false, message: errors.join('; ') } : { success: true };
 }
@@ -798,7 +688,6 @@ export async function syncMuridChanges(prev: MuridRecord[], next: MuridRecord[])
 // SESI SUPERVISI — satu baris per guru per semester (teacher_id + semester unik)
 // ==============================================================================
 
-/** Nilai kolom `supervision_sessions.semester`, mis. 'Ganjil 2026/2027'. */
 export const currentSupervisionSemester = () => {
   const { semester, tahunAjaran } = getAcademicPeriod();
   return `${semester} ${tahunAjaran}`;
@@ -898,19 +787,17 @@ function rowToSession(r: any): SupervisionSession {
   } as SupervisionSession;
 }
 
-/** Sesi supervisi semester berjalan, dikelompokkan per teacher_id. */
 export async function getSupervisionSessions(): Promise<Record<string, SupervisionSession> | null> {
-  if (!isSupabaseConfigured() || !supabase) return null;
   try {
-    const rows = await selectAll('supervision_sessions', (q) => q.eq('semester', currentSupervisionSemester()));
-    return Object.fromEntries(rows.map((r) => [r.teacher_id, rowToSession(r)]));
+    const semester = encodeURIComponent(currentSupervisionSemester());
+    const res = await apiRequest<{ data: any[] }>(`/supervision-sessions?semester=${semester}`, { method: 'GET' });
+    return Object.fromEntries((res?.data || []).map((r) => [r.teacher_id, rowToSession(r)]));
   } catch (err) {
     console.warn('getSupervisionSessions:', err instanceof Error ? err.message : err);
     return null;
   }
 }
 
-/** Kolom DB untuk tiap field SupervisionSession (lihat sessionToRow). */
 const SESSION_FIELD_COLUMN: Partial<Record<keyof SupervisionSession, string>> = {
   status: 'status', mapel: 'mapel', kelas: 'kelas', topik: 'topik', tujuan: 'tujuan',
   tanggal: 'tanggal', jam: 'jam', lokasi: 'lokasi', supervisor: 'supervisor', catatanAwal: 'catatan_awal',
@@ -927,19 +814,11 @@ const SESSION_FIELD_COLUMN: Partial<Record<keyof SupervisionSession, string>> = 
   komitmenGuruNew: 'komitmen_guru',
 };
 
-/**
- * Simpan sesi supervisi. Dengan `fields`, hanya kolom field tersebut yang
- * ditulis — wajib dipakai dari layar input. Menulis seluruh baris membuat
- * perangkat yang memuat sesi lebih dulu (mis. HP guru saat mengisi refleksi)
- * menimpa nilai yang diisi Kepala Sekolah di perangkat lain dengan salinan
- * lamanya (kasus nilai observasi hilang, 2026-11-04).
- */
 export async function upsertSupervisionSession(
   teacherId: string,
   session: SupervisionSession,
   fields?: (keyof SupervisionSession)[]
 ): Promise<SupabaseWriteResult> {
-  if (!isSupabaseConfigured() || !supabase) return { success: true };
   const full = sessionToRow(teacherId, session) as Record<string, unknown>;
   let row = full;
   if (fields) {
@@ -950,10 +829,11 @@ export async function upsertSupervisionSession(
     });
   }
   try {
-    const { error } = await supabase
-      .from('supervision_sessions')
-      .upsert(row, { onConflict: 'teacher_id,semester' });
-    return error ? { success: false, message: error.message } : { success: true };
+    await apiRequest('/supervision-sessions/upsert', {
+      method: 'POST',
+      body: JSON.stringify({ row }),
+    });
+    return { success: true };
   } catch (err) {
     return { success: false, message: err instanceof Error ? err.message : String(err) };
   }
@@ -971,19 +851,20 @@ export interface DailyHabitEntry {
   notes: string;
 }
 
-/** Jurnal harian satu murid antara dua tanggal 'YYYY-MM-DD' (inklusif), per tanggal. */
 export async function getDailyHabitLogs(
   muridId: string,
   fromKey: string,
   toKey: string
 ): Promise<Record<string, DailyHabitEntry>> {
-  if (!isSupabaseConfigured() || !supabase) return {};
   try {
-    const rows = await selectAll('daily_habits', (q) =>
-      q.eq('murid_id', muridId).gte('date', fromKey).lte('date', toKey)
-    );
+    const params = new URLSearchParams({
+      murid_id: muridId,
+      from: fromKey,
+      to: toKey,
+    });
+    const res = await apiRequest<{ data: any[] }>(`/daily-habits?${params.toString()}`, { method: 'GET' });
     return Object.fromEntries(
-      rows.map((r) => [
+      (res?.data || []).map((r) => [
         r.date,
         {
           habits: r.habits || {},
@@ -1000,27 +881,25 @@ export async function getDailyHabitLogs(
   }
 }
 
-/** Simpan jurnal satu hari (dipakai untuk hari lampau; hari ini lewat syncMuridChanges). */
 export async function saveDailyHabitLog(muridId: string, dateKey: string, entry: DailyHabitEntry): Promise<SupabaseWriteResult> {
-  if (!isSupabaseConfigured() || !supabase) return { success: true };
   try {
-    const { error } = await supabase.from('daily_habits').upsert(
-      {
-        murid_id: muridId,
-        date: dateKey,
-        habits: entry.habits,
-        prayers: entry.prayers,
-        wake_up_time: entry.wakeUpTime,
-        bed_time: entry.bedTime,
-        notes: entry.notes || null,
-        // Isian orang tua yang berubah perlu divalidasi ulang wali kelas.
-        divalidasi: false,
-        divalidasi_pada: null,
-        updated_at: now().toISOString(),
-      },
-      { onConflict: 'murid_id,date' }
-    );
-    return error ? { success: false, message: error.message } : { success: true };
+    await apiRequest('/daily-habits/upsert', {
+      method: 'POST',
+      body: JSON.stringify({
+        row: {
+          murid_id: muridId,
+          date: dateKey,
+          habits: entry.habits,
+          prayers: entry.prayers,
+          wake_up_time: entry.wakeUpTime,
+          bed_time: entry.bedTime,
+          notes: entry.notes || null,
+          divalidasi: false,
+          divalidasi_pada: null,
+        },
+      }),
+    });
+    return { success: true };
   } catch (err) {
     return { success: false, message: err instanceof Error ? err.message : String(err) };
   }

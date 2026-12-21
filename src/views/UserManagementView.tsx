@@ -15,7 +15,7 @@ import {
   deleteMuridRemote,
   updatePrincipalPhoto,
 } from '../lib/supabase';
-import supabaseSchemaSql from '../../supabase-schema.sql?raw';
+import mysqlSchemaSql from '../../backend/database/mysql-schema.sql?raw';
 import {
   GURU_TEMPLATE_HEADERS,
   MURID_TEMPLATE_HEADERS,
@@ -529,26 +529,26 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
   };
 
   const handleSaveSupabase = () => {
-    if (!supabaseUrl.trim() || !supabaseKey.trim()) {
-      showToast('Harap masukkan Supabase URL dan Anon Key!');
+    if (!supabaseUrl.trim()) {
+      showToast('Harap masukkan URL Endpoint Laravel API (contoh: /api/v1)');
       return;
     }
-    saveSupabaseConfig(supabaseUrl, supabaseKey);
+    saveSupabaseConfig(supabaseUrl, 'laravel-mysql-api');
     setIsConfigured(true);
-    showToast('Konfigurasi Supabase berhasil disimpan!');
+    showToast('Konfigurasi Laravel API berhasil disimpan!');
     handleTestSupabase();
   };
 
   const handleResetSupabase = () => {
     clearSupabaseConfig();
-    setSupabaseUrl('');
-    setSupabaseKey('');
-    setIsConfigured(false);
+    setSupabaseUrl('/api/v1');
+    setSupabaseKey('laravel-mysql-api');
+    setIsConfigured(true);
     setDbTestResult(null);
-    showToast('Konfigurasi Supabase direset ke default.');
+    showToast('Endpoint API direset ke default (/api/v1).');
   };
 
-  const sqlSchemaScript = supabaseSchemaSql;
+  const sqlSchemaScript = mysqlSchemaSql;
 
   const handleCopySqlScript = () => {
     navigator.clipboard.writeText(sqlSchemaScript);
@@ -1554,16 +1554,16 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
               </div>
             )}
 
-            {/* Form Input Kredensial Supabase */}
+            {/* Form Input Koneksi Laravel API & MySQL Hostinger */}
             <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200/70">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <span className="material-symbols-outlined text-emerald-700">key</span>
-                    Kredensial API Supabase (Project URL & Public Anon Key)
+                    <span className="material-symbols-outlined text-emerald-700">dns</span>
+                    Koneksi Backend Laravel API &amp; MySQL Hostinger
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Kredensial ini dapat diatur melalui variabel lingkungan <code>.env</code> atau langsung disimpan di browser ini.
+                    Secara bawaan aplikasi terhubung otomatis ke <code>/api/v1</code> di domain Hostinger yang sama. Kredensial MySQL disimpan aman di sisi server (<code>laravel-app/.env</code>).
                   </p>
                 </div>
                 {isConfigured && (
@@ -1571,7 +1571,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     onClick={handleResetSupabase}
                     className="text-xs text-rose-600 hover:text-rose-800 font-semibold"
                   >
-                    Reset ke Default
+                    Reset ke /api/v1
                   </button>
                 )}
               </div>
@@ -1579,33 +1579,17 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
               <div className="grid grid-cols-1 gap-4 text-xs">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">
-                    Supabase Project URL (VITE_SUPABASE_URL):
+                    Base URL Laravel API (VITE_API_BASE_URL):
                   </label>
                   <input
-                    type="url"
-                    placeholder="https://xyzprojectid.supabase.co"
+                    type="text"
+                    placeholder="/api/v1"
                     value={supabaseUrl}
                     onChange={(e) => setSupabaseUrl(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 p-2.5 text-slate-800 font-mono text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"
                   />
                   <span className="text-[11px] text-slate-400 mt-1 block">
-                    Ditemukan di: Supabase Dashboard &rarr; Project Settings &rarr; API &rarr; Project URL
-                  </span>
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">
-                    Supabase Anon Public Key (VITE_SUPABASE_ANON_KEY):
-                  </label>
-                  <textarea
-                    rows={2}
-                    placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                    value={supabaseKey}
-                    onChange={(e) => setSupabaseKey(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 p-2.5 text-slate-800 font-mono text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"
-                  />
-                  <span className="text-[11px] text-slate-400 mt-1 block">
-                    Ditemukan di: Supabase Dashboard &rarr; Project Settings &rarr; API &rarr; Project API Keys &rarr; anon / public
+                    Biarkan <code>/api/v1</code> saat berjalan di Hostinger. Ubah hanya jika API dipasang di subdomain terpisah (mis. <code>https://api.domainkamu.com/api/v1</code>).
                   </span>
                 </div>
 
@@ -1615,7 +1599,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold transition shadow-xs"
                   >
                     <span className="material-symbols-outlined text-base">save</span>
-                    <span>Simpan & Verifikasi Koneksi</span>
+                    <span>Simpan &amp; Verifikasi Koneksi</span>
                   </button>
                   <button
                     onClick={handleTestSupabase}
@@ -1623,51 +1607,42 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition"
                   >
                     <span className="material-symbols-outlined text-base">network_check</span>
-                    <span>Uji Status API</span>
+                    <span>Uji Koneksi MySQL</span>
                   </button>
                 </div>
               </div>
             </div>
 
-            {/* Panduan 3 Langkah & Script SQL Schema */}
+            {/* Panduan 3 Langkah & Script SQL Schema MySQL */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Langkah Setup */}
               <div className="lg:col-span-5 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200/70 space-y-4">
                 <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <span className="material-symbols-outlined text-teal-700">flag</span>
-                  Panduan 3 Langkah Setup Supabase
+                  Panduan 3 Langkah Setup MySQL Hostinger
                 </h3>
                 <ol className="space-y-3.5 text-xs text-slate-600 list-decimal pl-4 leading-relaxed">
                   <li>
-                    <strong className="text-slate-900">Buat Akun & Proyek:</strong>
+                    <strong className="text-slate-900">Buat Database di hPanel Hostinger:</strong>
                     <p className="mt-0.5">
-                      Buka{' '}
-                      <a
-                        href="https://supabase.com"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-teal-700 underline font-bold"
-                      >
-                        supabase.com
-                      </a>{' '}
-                      dan buat proyek baru (misal: <em>sipakainge-pam-makassar</em>).
+                      Buka <strong>Databases &rarr; Management</strong> di hPanel Hostinger, lalu buat database MySQL baru beserta user &amp; password-nya.
                     </p>
                   </li>
                   <li>
-                    <strong className="text-slate-900">Jalankan SQL Schema:</strong>
+                    <strong className="text-slate-900">Import Skema via phpMyAdmin:</strong>
                     <p className="mt-0.5">
-                      Buka menu <strong>SQL Editor</strong> di dashboard Supabase Anda, klik <strong>New Query</strong>, lalu salin dan jalankan script SQL di sebelah kanan.
+                      Klik <strong>Enter phpMyAdmin</strong>, buka tab <strong>Import</strong>, lalu jalankan file <code>1-mysql-schema.sql</code> (atau salin script di sebelah kanan) dan <code>2-mysql-import-data.sql</code>.
                     </p>
                   </li>
                   <li>
-                    <strong className="text-slate-900">Salin Kunci API:</strong>
+                    <strong className="text-slate-900">Atur Kredensial di Server:</strong>
                     <p className="mt-0.5">
-                      Buka <strong>Project Settings &rarr; API</strong>, salin <strong>Project URL</strong> dan <strong>anon key</strong> ke form di atas atau file <code>.env</code>.
+                      Isi <code>DB_DATABASE</code>, <code>DB_USERNAME</code>, dan <code>DB_PASSWORD</code> di file <code>laravel-app/.env</code> pada File Manager Hostinger.
                     </p>
                   </li>
                 </ol>
                 <div className="rounded-2xl bg-teal-50/70 p-3.5 border border-teal-100 text-teal-900 text-[11px] leading-relaxed">
-                  <strong>Tips Keamanan:</strong> Skema SIPAKAINGE telah dilengkapi kebijakan <em>Row Level Security (RLS)</em> sehingga aman digunakan untuk akses rekap publik dan manajemen otentikasi internal.
+                  <strong>Keamanan:</strong> Kredensial database MySQL tidak pernah dikirim ke browser karena seluruh query ditangani aman oleh backend Laravel PHP 8.3 di server Hostinger.
                 </div>
               </div>
 
@@ -1678,10 +1653,10 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     <div>
                       <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                         <span className="material-symbols-outlined text-emerald-700">code</span>
-                        Script SQL Schema DDL & Seed Data
+                        Script SQL Schema MySQL / phpMyAdmin
                       </h3>
                       <p className="text-[11px] text-slate-500">
-                        Jalankan di Supabase SQL Editor (Tersedia juga di file <code>/supabase-schema.sql</code>)
+                        Import di phpMyAdmin Hostinger (Tersedia juga di <code>backend/database/mysql-schema.sql</code>)
                       </p>
                     </div>
                     <button
@@ -1701,7 +1676,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                 </div>
 
                 <div className="pt-3 text-[11px] text-slate-400 flex items-center justify-between">
-                  <span>Mencakup: guru, kelas, murid, 7 KAIH, presensi, nilai, portofolio, prestasi, supervisi, view laporan & RLS</span>
+                  <span>Mencakup: 10 tabel utama (guru, kelas, murid, 7 KAIH, presensi, nilai, portofolio, prestasi, supervisi) &amp; view rekap</span>
                   <button
                     onClick={handleCopySqlScript}
                     className="text-emerald-700 hover:text-emerald-800 font-bold"

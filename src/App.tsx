@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { ScreenId, UserRole, SupervisionSession, SupervisionStatus, MuridRecord } from './types';
 import { AppHeader } from './components/AppHeader';
 import { AppSidebar } from './components/AppSidebar';
@@ -42,22 +42,33 @@ import {
 } from './lib/accounts';
 import { INITIAL_TEACHERS, INITIAL_MURID, INITIAL_ROMBEL, APP_ASSETS, PRINCIPAL_NIP, PRINCIPAL_NAME, HABIT_LIST } from './data/mockData';
 
-// Views
+// Views (LandingPageView dimuat langsung agar halaman awal super cepat; view lain di-lazy-load)
 import { LandingPageView } from './views/LandingPageView';
-import { LoginPortalView } from './views/LoginPortalView';
-import { SupervisionDashboardView } from './views/SupervisionDashboardView';
-import { TeacherSupervisionDashboardView } from './views/TeacherSupervisionDashboardView';
-import { StudentProgressDashboardView } from './views/StudentProgressDashboardView';
-import { UserManagementView } from './views/UserManagementView';
-import { ClassHabitsInputView } from './views/ClassHabitsInputView';
-import { ClassManagementView } from './views/ClassManagementView';
-import { ObservationFormView } from './views/ObservationFormView';
-import { TeacherSupervisionReportView } from './views/TeacherSupervisionReportView';
-import { ParentDashboardView } from './views/ParentDashboardView';
-import { ParentCalendarView } from './views/ParentCalendarView';
-import { ParentPortfolioView } from './views/ParentPortfolioView';
-import { TeacherSelfSupervisionView } from './views/TeacherSelfSupervisionView';
-import { AccountSettingsView, AccountActionResult } from './views/AccountSettingsView';
+import type { AccountActionResult } from './views/AccountSettingsView';
+
+const LoginPortalView = lazy(() => import('./views/LoginPortalView').then((m) => ({ default: m.LoginPortalView })));
+const SupervisionDashboardView = lazy(() => import('./views/SupervisionDashboardView').then((m) => ({ default: m.SupervisionDashboardView })));
+const TeacherSupervisionDashboardView = lazy(() => import('./views/TeacherSupervisionDashboardView').then((m) => ({ default: m.TeacherSupervisionDashboardView })));
+const StudentProgressDashboardView = lazy(() => import('./views/StudentProgressDashboardView').then((m) => ({ default: m.StudentProgressDashboardView })));
+const UserManagementView = lazy(() => import('./views/UserManagementView').then((m) => ({ default: m.UserManagementView })));
+const ClassHabitsInputView = lazy(() => import('./views/ClassHabitsInputView').then((m) => ({ default: m.ClassHabitsInputView })));
+const ClassManagementView = lazy(() => import('./views/ClassManagementView').then((m) => ({ default: m.ClassManagementView })));
+const ObservationFormView = lazy(() => import('./views/ObservationFormView').then((m) => ({ default: m.ObservationFormView })));
+const TeacherSupervisionReportView = lazy(() => import('./views/TeacherSupervisionReportView').then((m) => ({ default: m.TeacherSupervisionReportView })));
+const ParentDashboardView = lazy(() => import('./views/ParentDashboardView').then((m) => ({ default: m.ParentDashboardView })));
+const ParentCalendarView = lazy(() => import('./views/ParentCalendarView').then((m) => ({ default: m.ParentCalendarView })));
+const ParentPortfolioView = lazy(() => import('./views/ParentPortfolioView').then((m) => ({ default: m.ParentPortfolioView })));
+const TeacherSelfSupervisionView = lazy(() => import('./views/TeacherSelfSupervisionView').then((m) => ({ default: m.TeacherSelfSupervisionView })));
+const AccountSettingsView = lazy(() => import('./views/AccountSettingsView').then((m) => ({ default: m.AccountSettingsView })));
+
+const ViewLoadingFallback = () => (
+  <div className="flex min-h-[60vh] items-center justify-center p-8">
+    <div className="flex items-center gap-3 rounded-2xl bg-white px-5 py-3 shadow-sm ring-1 ring-slate-200">
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-700 border-t-transparent" />
+      <span className="text-sm font-semibold text-slate-600">Memuat halaman...</span>
+    </div>
+  </div>
+);
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<ScreenId>('landing');
@@ -412,6 +423,7 @@ export default function App() {
         </div>
       )}
 
+      <Suspense fallback={<ViewLoadingFallback />}>
       {isPublicStandaloneView ? (
         // Dedicated Public Standalone Views (No private sidebar)
         <div>
@@ -845,6 +857,7 @@ export default function App() {
           </div>
         </div>
       )}
+      </Suspense>
 
       {/* Global Interactive Modals */}
       <BeritaAcaraModal
