@@ -275,7 +275,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  /** Tampilkan hasil sinkronisasi ke Supabase setelah state lokal sudah diubah. */
+  /** Tampilkan hasil sinkronisasi ke database MySQL setelah state lokal sudah diubah. */
   const notifySync = (
     subject: string,
     action: string,
@@ -284,13 +284,13 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
   ) => {
     const tail = extra ? ` ${extra}` : '';
     if (!isSupabaseConfigured()) {
-      showToast(`✓ ${subject} berhasil ${action} (belum tersambung Supabase — hanya tersimpan di sesi ini).${tail}`);
+      showToast(`✓ ${subject} berhasil ${action} (mode lokal).${tail}`);
       return;
     }
     showToast(
       remote.success
-        ? `✓ ${subject} berhasil ${action} & disimpan ke Supabase.${tail}`
-        : `${subject} ${action} secara lokal, tapi GAGAL disimpan ke Supabase: ${remote.message}${tail}`
+        ? `✓ ${subject} berhasil ${action} & disimpan ke MySQL.${tail}`
+        : `⚠️ ${subject} ${action} secara lokal, tapi GAGAL disimpan ke MySQL: ${remote.message}${tail}`
     );
   };
 
@@ -305,14 +305,20 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       assignedAt: nextState ? formatWitaDate() : undefined,
     };
     setTeachersList((prev) => prev.map((t) => (t.id === id ? updated : t)));
+    const remote = await upsertTeacher(updated);
+    if (!remote.success) {
+      // Kembalikan state lokal jika gagal menyimpan ke MySQL
+      setTeachersList((prev) => prev.map((t) => (t.id === id ? target : t)));
+      showToast(`⚠️ Gagal mengubah status Observer ${target.name}: ${remote.message}`);
+      return;
+    }
     showToast(
       `${updated.name} ${
         nextState
-          ? 'berhasil ditetapkan sebagai GURU OBSERVER oleh Super Admin (Kepala Sekolah)!'
-          : 'telah dicabut dari peran Observer dan kembali menjadi Guru Reguler.'
+          ? 'berhasil ditetapkan sebagai Guru Observer & disimpan ke MySQL.'
+          : 'dicabut dari peran Observer & disimpan ke MySQL.'
       }`
     );
-    await upsertTeacher(updated);
   };
 
   const handleSaveTeacher = async (e: React.FormEvent) => {
@@ -327,16 +333,33 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       return;
     }
 
-    const savedSubject = teacherForm.teacherType === 'Guru Kelas' ? 'Guru Kelas' : teacherForm.subject;
+    const savedSubject = teacherForm.teacherType === 'Guru Kelas' ? 'Guru Kelas' : teacherForm.subject.trim() || 'Guru Mata Pelajaran';
+    const computedFaseLabel = teacherForm.rombel
+      ? teacherForm.fase === 'fase-a'
+        ? 'Fase A'
+        : teacherForm.fase === 'fase-b'
+        ? 'Fase B'
+        : 'Fase C'
+      : '';
+    const computedInitials = teacherForm.name
+      .replace(/^(Ibu|Bpk\.?|Bapak|Drs\.?|Dr\.?)\s+/i, '')
+      .trim()
+      .split(/\s+/)
+      .map((n) => n[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase();
     let savedTeacher: TeacherRecord;
 
     if (editingTeacher) {
       savedTeacher = {
         ...editingTeacher,
-        name: teacherForm.name,
+        name: teacherForm.name.trim(),
         nip: formNip,
+        initials: computedInitials || editingTeacher.initials,
         rombel: teacherForm.rombel,
         fase: teacherForm.fase,
+        faseLabel: computedFaseLabel,
         subject: savedSubject,
         isObserver: teacherForm.isObserver,
       };
@@ -345,23 +368,13 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
     } else {
       savedTeacher = {
         id: `t-${Date.now()}`,
-        name: teacherForm.name,
+        name: teacherForm.name.trim(),
         nip: formNip,
         avatar: '',
-        initials: teacherForm.name
-          .split(' ')
-          .map((n) => n[0])
-          .slice(0, 2)
-          .join('')
-          .toUpperCase(),
+        initials: computedInitials || 'GR',
         rombel: teacherForm.rombel,
         fase: teacherForm.fase,
-        faseLabel:
-          teacherForm.fase === 'fase-a'
-            ? 'Fase A'
-            : teacherForm.fase === 'fase-b'
-            ? 'Fase B'
-            : 'Fase C',
+        faseLabel: computedFaseLabel,
         subject: savedSubject,
         topic: 'Tema Karakter & Supervisi Klinis',
         targetSchedule: 'Terjadwal',
@@ -439,54 +452,66 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
   // MURID CRUD HANDLERS
   const handleSaveMurid = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!muridForm.name.trim() || !muridForm.nisn.trim()) {
+    const cleanName = muridForm.name.trim();
+    const cleanNisn = muridForm.nisn.trim();
+    const chosenRombel = muridForm.rombel || defaultRombel;
+    if (!cleanName || !cleanNisn) {
       showToast('Harap isi Nama Murid dan NISN!');
       return;
     }
+    if (!chosenRombel) {
+      showToast('Harap pilih Rombel / Kelas terlebih dahulu!');
+      return;
+    }
+    if (muridList.some((m) => m.id !== editingMurid?.id && m.nisn.trim() === cleanNisn)) {
+      showToast(`NISN ${cleanNisn} sudah terdaftar pada murid lain.`);
+      return;
+    }
 
+    const chosenFase = faseOfRombel(chosenRombel);
     let savedMurid: MuridRecord;
 
     if (editingMurid) {
       savedMurid = {
         ...editingMurid,
-        name: muridForm.name,
-        nisn: muridForm.nisn,
-        nis: muridForm.nis || editingMurid.nis,
+        name: cleanName,
+        nisn: cleanNisn,
+        nis: muridForm.nis.trim() || editingMurid.nis,
         gender: muridForm.gender,
-        rombel: muridForm.rombel,
-        fase: muridForm.fase,
-        parentName: muridForm.parentName || editingMurid.parentName,
-        parentPhone: muridForm.parentPhone || editingMurid.parentPhone,
-        tanggalLahir: muridForm.tanggalLahir || editingMurid.tanggalLahir,
-        alamat: muridForm.alamat || editingMurid.alamat,
+        rombel: chosenRombel,
+        fase: chosenFase,
+        parentName: muridForm.parentName.trim() || editingMurid.parentName,
+        parentPhone: muridForm.parentPhone.trim() || editingMurid.parentPhone,
+        tanggalLahir: muridForm.tanggalLahir || undefined,
+        alamat: muridForm.alamat.trim() || undefined,
       };
       setMuridList((prev: MuridRecord[]) => prev.map((m) => (m.id === editingMurid.id ? savedMurid : m)));
       setEditingMurid(null);
     } else {
       savedMurid = {
         id: `m-${Date.now()}`,
-        name: muridForm.name,
-        nisn: muridForm.nisn,
-        nis: muridForm.nis || `${Math.floor(100000 + Math.random() * 900000)}`,
+        name: cleanName,
+        nisn: cleanNisn,
+        nis: muridForm.nis.trim() || `${Math.floor(100000 + Math.random() * 900000)}`,
         gender: muridForm.gender,
-        rombel: muridForm.rombel,
-        fase: muridForm.fase,
-        parentName: muridForm.parentName || 'Orang Tua Murid',
-        parentPhone: muridForm.parentPhone || '0812-xxxx-xxxx',
+        rombel: chosenRombel,
+        fase: chosenFase,
+        parentName: muridForm.parentName.trim() || 'Orang Tua Murid',
+        parentPhone: muridForm.parentPhone.trim() || '-',
         tanggalLahir: muridForm.tanggalLahir || undefined,
-        alamat: muridForm.alamat || undefined,
+        alamat: muridForm.alamat.trim() || undefined,
         wakeUpTime: '05:00',
         bedTime: '21:00',
-        habits: { 1: true, 2: true, 3: true, 4: true, 5: true, 6: true, 7: false },
+        habits: {},
         prayers: {
-          subuh: true,
-          dzuhur: true,
-          ashar: true,
-          maghrib: true,
+          subuh: false,
+          dzuhur: false,
+          ashar: false,
+          maghrib: false,
           isya: false,
-          tadarus: true,
-          dhuha: true,
-          doaHarian: true,
+          tadarus: false,
+          dhuha: false,
+          doaHarian: false,
         },
         notes: 'Murid baru terdaftar dalam sistem pemantauan 7 KAIH.',
       };
@@ -634,59 +659,60 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       </div>
 
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-8 space-y-6">
-        {/* Info Banner Super Admin (Kepala Sekolah) */}
-        <div className="rounded-3xl bg-gradient-to-r from-teal-950 via-slate-900 to-indigo-950 p-6 sm:p-8 text-white shadow-xl">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        {/* Info Banner Super Admin (selaras dengan tema Hero Landing Page) */}
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950 p-6 sm:p-8 text-white shadow-xl">
+          <div className="bg-kawung pointer-events-none absolute inset-0 text-white opacity-[0.05]" />
+          <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="flex items-center gap-4">
               {principalPhotoUrl ? (
                 <img
                   src={principalPhotoUrl}
                   alt="Kepala Sekolah"
-                  className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl object-cover ring-4 ring-teal-400/30"
+                  className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl object-cover ring-4 ring-gold-400/40"
                 />
               ) : (
-                <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl bg-white/10 text-teal-200 flex items-center justify-center font-bold text-2xl ring-4 ring-teal-400/30">
-                  F
+                <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl bg-white/10 text-gold-300 flex items-center justify-center font-bold text-2xl ring-4 ring-gold-400/40">
+                  {principalName.trim()[0]?.toUpperCase() || 'K'}
                 </div>
               )}
               <div>
                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <span className="rounded-full bg-teal-500/25 px-2.5 py-0.5 text-xs font-bold text-teal-300">
+                  <span className="rounded-full bg-gold-400/20 px-2.5 py-0.5 text-xs font-bold text-gold-300 border border-gold-400/30">
                     SUPER ADMIN
                   </span>
-                  <span className="rounded-full bg-purple-500/25 px-2.5 py-0.5 text-xs font-bold text-purple-200">
+                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-brand-100">
                     Pimpinan Satuan Pendidikan
                   </span>
                 </div>
-                <h1 className="text-xl sm:text-2xl font-bold font-serif">{principalName}</h1>
-                <p className="text-xs text-slate-300 mt-0.5">
-                  Kepala Sekolah • Penanggung Jawab Mutu, Manajemen Guru & Data Murid
+                <h1 className="text-xl sm:text-2xl font-display font-extrabold">{principalName}</h1>
+                <p className="text-xs text-brand-100/80 mt-0.5">
+                  Kepala Sekolah • Penanggung Jawab Mutu, Manajemen Guru &amp; Data Murid
                 </p>
               </div>
             </div>
 
             {/* Metrics */}
             <div className="grid grid-cols-3 gap-3 shrink-0">
-              <div className="rounded-2xl bg-white/10 p-3.5 backdrop-blur-md text-center">
-                <span className="text-[11px] text-teal-200">Total Tenaga Pendidik</span>
+              <div className="rounded-2xl bg-white/10 border border-white/10 p-3.5 backdrop-blur-md text-center">
+                <span className="text-[11px] text-brand-200">Total Pendidik</span>
                 <p className="text-2xl font-black text-white tabular-nums">{totalTeachers}</p>
-                <span className="text-[10px] text-emerald-300">1 KS + {activeTeacherObservers} Observer</span>
+                <span className="text-[10px] text-gold-300">1 KS + {activeTeacherObservers} Observer</span>
               </div>
-              <div className="rounded-2xl bg-white/10 p-3.5 backdrop-blur-md text-center">
-                <span className="text-[11px] text-teal-200">Total Murid Terdata</span>
+              <div className="rounded-2xl bg-white/10 border border-white/10 p-3.5 backdrop-blur-md text-center">
+                <span className="text-[11px] text-brand-200">Total Murid</span>
                 <p className="text-2xl font-black text-white tabular-nums">{totalMuridCount}</p>
-                <span className="text-[10px] text-slate-300">{maleMuridCount} L • {femaleMuridCount} P</span>
+                <span className="text-[10px] text-brand-100/80">{maleMuridCount} L • {femaleMuridCount} P</span>
               </div>
-              <div className="rounded-2xl bg-white/10 p-3.5 backdrop-blur-md text-center">
-                <span className="text-[11px] text-teal-200">Rombel Aktif</span>
+              <div className="rounded-2xl bg-white/10 border border-white/10 p-3.5 backdrop-blur-md text-center">
+                <span className="text-[11px] text-brand-200">Rombel Aktif</span>
                 <p className="text-2xl font-black text-white tabular-nums">{rombelOptions.length}</p>
-                <span className="text-[10px] text-teal-200">Fase A, B, C</span>
+                <span className="text-[10px] text-brand-100/80">Fase A, B, C</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Tab Switcher: Manajemen Guru vs Manajemen Murid vs Database Supabase */}
+        {/* Tab Switcher: Manajemen Guru vs Manajemen Murid vs Database MySQL */}
         <div className="flex border-b border-slate-200 gap-2 overflow-x-auto">
           <button
             onClick={() => setActiveTab('guru')}
@@ -711,18 +737,19 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
             <span>Manajemen Data Murid ({totalMuridCount})</span>
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('database')}
             className={`flex items-center gap-2 px-6 py-3 font-bold text-xs sm:text-sm border-b-2 transition-all shrink-0 ${
               activeTab === 'database'
-                ? 'border-emerald-700 text-emerald-950 bg-white rounded-t-2xl shadow-xs'
+                ? 'border-brand-700 text-brand-950 bg-white rounded-t-2xl shadow-xs'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <span className="material-symbols-outlined text-lg text-emerald-600">database</span>
-            <span>Database Supabase (PostgreSQL)</span>
+            <span className="material-symbols-outlined text-lg text-brand-700">database</span>
+            <span>Database MySQL (Laravel API)</span>
             {isConfigured ? (
               <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-bold">
-                Terkoneksi
+                Aktif
               </span>
             ) : (
               <span className="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">
@@ -836,7 +863,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   </button>
                 </div>
 
-                <div className="flex items-center gap-3 w-full sm:w-auto">
+                <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
                   <div className="w-full sm:w-64">
                     <div className="flex items-center rounded-xl bg-slate-100 px-3 py-1.5 text-xs border border-slate-200">
                       <span className="material-symbols-outlined text-slate-400 mr-2 text-sm">search</span>
@@ -1003,7 +1030,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     {/* Kepala Sekolah */}
                     <tr className="bg-teal-50/40">
                       <td className="py-3.5 px-4 font-bold text-slate-900">
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
                           {principalPhotoUrl ? (
                             <img
                               src={principalPhotoUrl}
@@ -1043,7 +1070,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     {filteredTeachers.map((teacher) => (
                       <tr key={teacher.id} className="hover:bg-slate-50/70 transition">
                         <td className="py-3.5 px-4 font-bold text-slate-900">
-                          <div className="flex items-center gap-3">
+                          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
                             {teacher.avatar ? (
                               <img
                                 src={teacher.avatar}
@@ -1212,7 +1239,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                 ))}
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
                 <div className="w-full sm:w-64">
                   <div className="flex items-center rounded-xl bg-slate-100 px-3 py-1.5 text-xs">
                     <span className="material-symbols-outlined text-slate-400 mr-2 text-sm">search</span>
@@ -1362,7 +1389,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                       return (
                         <tr key={murid.id} className="hover:bg-slate-50/70 transition">
                           <td className="py-3.5 px-4 font-bold text-slate-900">
-                            <div className="flex items-center gap-3">
+                            <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
                               {murid.avatar ? (
                                 <img
                                   src={murid.avatar}
@@ -1497,15 +1524,16 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
         {activeTab === 'database' && (
           <div className="space-y-6">
             {/* Status Card */}
-            <div className="rounded-3xl bg-gradient-to-r from-emerald-950 via-teal-900 to-slate-900 p-6 sm:p-7 text-white shadow-md">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950 p-6 sm:p-7 text-white shadow-md">
+              <div className="bg-kawung pointer-events-none absolute inset-0 text-white opacity-[0.05]" />
+              <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="h-14 w-14 rounded-2xl bg-emerald-500/20 flex items-center justify-center text-emerald-400 ring-2 ring-emerald-500/30 shrink-0">
                     <span className="material-symbols-outlined text-3xl">database</span>
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h2 className="text-lg font-bold">Supabase PostgreSQL Database</h2>
+                      <h2 className="text-lg font-bold">Hostinger MySQL + Laravel API</h2>
                       {isConfigured ? (
                         <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300 flex items-center gap-1 border border-emerald-500/30">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -1518,7 +1546,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                       )}
                     </div>
                     <p className="text-xs text-slate-300 mt-1 max-w-xl">
-                      Penyimpanan persisten berbasis cloud untuk data Tenaga Pendidik, Murid, Catatan Harian 7 KAIH, dan Siklus Supervisi Klinis SIPAKAINGE UPT SPF SD NEGERI PERCONTOHAN PAM.
+                      Penyimpanan persisten berbasis Hostinger MySQL (phpMyAdmin) melalui Laravel REST API untuk data Tenaga Pendidik, Murid, Catatan Harian 7 KAIH, dan Siklus Supervisi Klinis SIPAKAINGE.
                     </p>
                   </div>
                 </div>
@@ -1693,7 +1721,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       {/* MODAL TAMBAH / EDIT GURU */}
       {isAddTeacherOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-          <div className="relative w-full max-w-lg rounded-3xl bg-white shadow-2xl p-6 ring-1 ring-slate-200">
+          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl bg-white shadow-2xl p-6 ring-1 ring-slate-200">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <span className="material-symbols-outlined text-teal-700">person_add</span>
@@ -1835,7 +1863,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       {/* MODAL TAMBAH / EDIT MURID */}
       {isAddMuridOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-          <div className="relative w-full max-w-lg rounded-3xl bg-white shadow-2xl p-6 ring-1 ring-slate-200">
+          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl bg-white shadow-2xl p-6 ring-1 ring-slate-200">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <span className="material-symbols-outlined text-teal-700">school</span>

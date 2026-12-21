@@ -46,29 +46,31 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   return (
     <>
       <header
-        className={`fixed top-0 right-0 h-16 bg-white/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.03)] z-30 flex items-center justify-between px-4 sm:px-6 border-b border-slate-100 transition-all duration-300 ${
-          isSidebarCollapsed ? 'left-20' : 'left-72'
+        className={`fixed top-0 right-0 left-0 h-16 bg-white/95 backdrop-blur-xl shadow-xs z-30 flex items-center justify-between px-4 sm:px-6 border-b border-slate-200/80 transition-all duration-300 ${
+          isSidebarCollapsed ? 'lg:left-20' : 'lg:left-72'
         }`}
       >
         {/* Left: Sidebar Toggle Button + School Pill */}
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={onToggleSidebar}
-            className="p-2 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition"
-            title={isSidebarCollapsed ? 'Perluas Sidebar' : 'Perkecil Sidebar'}
+            className="p-2 rounded-xl text-slate-600 hover:bg-brand-50 hover:text-brand-800 transition"
+            title={isSidebarCollapsed ? 'Buka / Perluas Sidebar' : 'Tutup / Perkecil Sidebar'}
+            aria-label="Toggle Sidebar"
           >
             <span className="material-symbols-outlined text-xl">
               {isSidebarCollapsed ? 'menu' : 'menu_open'}
             </span>
           </button>
 
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#eff4ff] text-[#0b1c30]">
-            <SchoolLogo className="h-6 w-6 rounded-full bg-white shadow-2xs shrink-0 ring-1 ring-teal-600/30" />
-            <span className="text-xs font-semibold text-[#00685f] truncate max-w-[220px] sm:max-w-none">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-50 text-brand-950 border border-brand-100">
+            <SchoolLogo className="h-6 w-6 rounded-full bg-white shadow-2xs shrink-0 ring-1 ring-brand-700/20" />
+            <span className="text-xs font-bold text-brand-800 truncate max-w-[180px] sm:max-w-none">
               UPT SPF SD NEGERI PERCONTOHAN PAM
             </span>
-            <span className="text-slate-300 text-xs hidden md:inline">•</span>
-            <span className="text-xs text-slate-500 font-medium hidden md:inline">
+            <span className="text-brand-200 text-xs hidden md:inline">•</span>
+            <span className="text-xs text-slate-600 font-medium hidden md:inline">
               {getAcademicPeriod().label}
             </span>
           </div>

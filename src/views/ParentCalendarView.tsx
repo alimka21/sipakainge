@@ -268,7 +268,8 @@ export const ParentCalendarView: React.FC<ParentCalendarViewProps> = ({
         {activeMurid ? (
           <>
             {/* Child Header Card */}
-            <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-800 p-6 sm:p-8 text-white shadow-xl shadow-teal-950/15">
+            <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950 p-6 sm:p-8 text-white shadow-xl shadow-brand-950/15">
+              <div className="bg-kawung pointer-events-none absolute inset-0 text-white opacity-[0.05]" />
               <div className="absolute right-0 top-0 -mr-16 -mt-16 h-64 w-64 rounded-full bg-teal-400/10 blur-3xl pointer-events-none"></div>
               <div className="absolute left-1/3 bottom-0 -mb-20 h-48 w-48 rounded-full bg-emerald-300/10 blur-2xl pointer-events-none"></div>
 

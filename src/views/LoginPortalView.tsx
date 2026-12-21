@@ -45,24 +45,25 @@ export const LoginPortalView: React.FC<LoginPortalViewProps> = ({ onLogin, onNav
 
       {/* Main Split Container */}
       <div className="max-w-5xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[620px] border border-slate-200/80">
-        {/* Left Column: Brand Showcase */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-[#004d46] via-[#00685f] to-[#003b35] p-8 sm:p-10 text-white flex flex-col justify-between relative overflow-hidden">
+        {/* Left Column: Brand Showcase (selaras Hero Landing Page) */}
+        <div className="lg:col-span-5 bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950 p-8 sm:p-10 text-white flex flex-col justify-between relative overflow-hidden">
+          <div className="bg-kawung absolute inset-0 text-white opacity-[0.05] pointer-events-none" />
           {/* Subtle background decoration */}
-          <div className="absolute -right-20 -top-20 w-72 h-72 rounded-full bg-white/5 blur-2xl pointer-events-none"></div>
-          <div className="absolute -left-20 -bottom-20 w-72 h-72 rounded-full bg-[#89f5e7]/10 blur-3xl pointer-events-none"></div>
+          <div className="absolute -right-20 -top-20 w-72 h-72 rounded-full bg-brand-300/15 blur-2xl pointer-events-none"></div>
+          <div className="absolute -left-20 -bottom-20 w-72 h-72 rounded-full bg-gold-400/15 blur-3xl pointer-events-none"></div>
 
           <div className="relative z-10 flex flex-col gap-6">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold max-w-fit border border-white/15">
-              <span className="material-symbols-outlined text-sm text-[#89f5e7]">verified</span>
-              <span>Standar Kemendikdasmen RI</span>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold max-w-fit border border-white/15 backdrop-blur">
+              <span className="material-symbols-outlined text-sm text-gold-400">verified</span>
+              <span>Akreditasi A Unggul • Makassar</span>
             </div>
 
             <div>
-              <span className="text-[11px] text-[#89f5e7] uppercase font-bold tracking-wider">
+              <span className="text-[11px] text-gold-300 uppercase font-bold tracking-[0.18em]">
                 UPT SPF SD NEGERI PERCONTOHAN PAM
               </span>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1 leading-snug">
-                Sistem Terpadu Pemantauan Pembelajaran, Supervisi Guru & Pembiasaan Karakter Murid.
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight mt-1 leading-snug">
+                Portal Terpadu Supervisi Klinis &amp; Pembiasaan 7 KAIH.
               </h1>
               <p className="text-xs text-white/80 mt-3 leading-relaxed">
                 Platform tata kelola mutu sekolah holistik berbasis penguatan 7 Kebiasaan Anak Indonesia Hebat (7 KAIH) dan

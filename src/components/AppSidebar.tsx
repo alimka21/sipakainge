@@ -1,6 +1,5 @@
 import React from 'react';
 import { ScreenId, UserRole } from '../types';
-import { APP_ASSETS } from '../data/mockData';
 import { SchoolLogo } from './SchoolLogo';
 
 interface AppSidebarProps {
@@ -13,6 +12,14 @@ interface AppSidebarProps {
   guruClass?: string;
 }
 
+interface NavItem {
+  id: ScreenId;
+  label: string;
+  icon: string;
+  title: string;
+  badge?: string;
+}
+
 export const AppSidebar: React.FC<AppSidebarProps> = ({
   currentScreen,
   onNavigate,
@@ -22,596 +29,257 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   guruClass,
 }) => {
   const guruClassLabel = guruClass || 'Belum Ditugaskan';
-  return (
-    <aside
-      className={`fixed left-0 top-0 bottom-0 z-40 bg-white border-r border-slate-200 transition-all duration-300 flex flex-col justify-between ${
-        isCollapsed ? 'w-20' : 'w-72'
+
+  const handleSelect = (screen: ScreenId) => {
+    onNavigate(screen);
+    // Di layar mobile (<1024px), otomatis tutup drawer setelah memilih menu
+    if (typeof window !== 'undefined' && window.innerWidth < 1024 && !isCollapsed) {
+      onToggleCollapse();
+    }
+  };
+
+  const renderNavButton = (item: NavItem) => {
+    const active = currentScreen === item.id;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => handleSelect(item.id)}
+        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
+          active
+            ? 'bg-brand-700 text-white shadow-sm ring-1 ring-gold-400/40'
+            : 'text-brand-100/80 hover:bg-white/10 hover:text-white'
+        } ${isCollapsed ? 'lg:justify-center lg:px-0' : ''}`}
+        title={item.title}
+      >
+        <span
+          className={`material-symbols-outlined text-lg shrink-0 ${
+            active ? 'text-gold-300' : 'text-brand-200/80'
+          }`}
+        >
+          {item.icon}
+        </span>
+        <span className={`flex items-center justify-between w-full min-w-0 ${isCollapsed ? 'lg:hidden' : ''}`}>
+          <span className="truncate">{item.label}</span>
+          {item.badge && (
+            <span
+              className={`ml-2 shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-bold ${
+                active ? 'bg-gold-400 text-brand-950' : 'bg-white/10 text-gold-300'
+              }`}
+            >
+              {item.badge}
+            </span>
+          )}
+        </span>
+      </button>
+    );
+  };
+
+  const sectionTitle = (label: string) => (
+    <p
+      className={`px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-brand-300/70 mb-1.5 ${
+        isCollapsed ? 'lg:hidden' : ''
       }`}
     >
-      <div className="overflow-y-auto flex-1">
-        {/* Header Branding in Sidebar */}
-        <div className="h-16 px-4 border-b border-slate-100 flex items-center justify-between gap-2">
-          {isCollapsed ? (
-            <div className="mx-auto cursor-pointer" onClick={() => onNavigate('landing')}>
-              <SchoolLogo className="h-8 w-8 rounded-full bg-white shadow-xs p-0.5 ring-1 ring-teal-600/30 shrink-0" />
-            </div>
-          ) : (
-            <div
-              className="flex items-center gap-2.5 overflow-hidden cursor-pointer"
-              onClick={() => onNavigate('landing')}
+      {label}
+    </p>
+  );
+
+  const principalPrimary: NavItem[] = [
+    { id: 'supervision_dashboard', label: 'Dashboard', icon: 'dashboard', title: 'Dashboard Kepala Sekolah' },
+    { id: 'user_management', label: 'Manajemen Pengguna', icon: 'manage_accounts', title: 'Manajemen Pengguna (Guru & Murid)', badge: 'Admin' },
+    { id: 'class_management', label: 'Manajemen Kelas', icon: 'apartment', title: 'Manajemen Kelas / Rombel & Wali Kelas' },
+    { id: 'class_habits_input', label: 'Pantau 7 KAIH Kelas', icon: 'fact_check', title: 'Pantau & Verifikasi Isian 7 KAIH Per Kelas', badge: 'Semua' },
+    { id: 'observation_form', label: 'Instrumen Observasi', icon: 'assignment', title: 'Instrumen Observasi Kelas Klinis Live' },
+    { id: 'parent_dashboard', label: 'Buku Pantau 7 KAIH', icon: 'family_restroom', title: 'Buku Pantau Karakter 7 KAIH' },
+    { id: 'parent_calendar', label: 'Kalender Jurnal 7 KAIH', icon: 'calendar_month', title: 'Kalender Jurnal Karakter 7 KAIH' },
+    { id: 'parent_portfolio', label: 'Portofolio & Profil Murid', icon: 'badge', title: 'Portofolio & Profil Murid' },
+  ];
+
+  const studentDataItems: NavItem[] = [
+    { id: 'attendance_input', label: 'Presensi Murid', icon: 'event_available', title: 'Presensi Murid' },
+    { id: 'academic_input', label: 'Nilai Akademik Mapel', icon: 'auto_stories', title: 'Input Nilai Akademik Mapel' },
+    { id: 'portfolio_input', label: 'Karya & Portofolio', icon: 'photo_library', title: 'Karya & Portofolio Murid' },
+    { id: 'award_input', label: 'Prestasi & Apresiasi', icon: 'stars', title: 'Prestasi & Apresiasi Murid' },
+  ];
+
+  const guruWaliItems: NavItem[] = [
+    { id: 'class_habits_input', label: 'Isian 7 KAIH Kelas', icon: 'fact_check', title: `Isian 7 KAIH ${guruClassLabel}`, badge: guruClassLabel },
+    { id: 'parent_dashboard', label: 'Buku Pantau 7 KAIH', icon: 'family_restroom', title: 'Buku Pantau Karakter Murid' },
+    { id: 'parent_calendar', label: 'Kalender Jurnal 7 KAIH', icon: 'calendar_month', title: 'Kalender Jurnal Karakter 7 KAIH' },
+    { id: 'parent_portfolio', label: 'Portofolio & Profil Murid', icon: 'badge', title: `Portofolio & Capaian Murid ${guruClassLabel}` },
+  ];
+
+  const parentItems: NavItem[] = [
+    { id: 'parent_dashboard', label: 'Buku Pantau 7 KAIH', icon: 'family_restroom', title: 'Buku Pantau Karakter 7 KAIH Ananda' },
+    { id: 'parent_calendar', label: 'Kalender Jurnal 7 KAIH', icon: 'calendar_month', title: 'Kalender Jurnal Karakter Ananda' },
+    { id: 'parent_portfolio', label: 'Portofolio & Profil Murid', icon: 'badge', title: 'Portofolio & Capaian Holistik Ananda' },
+  ];
+
+  return (
+    <>
+      {/* Mobile Backdrop saat drawer terbuka (<1024px) */}
+      {!isCollapsed && (
+        <div
+          onClick={onToggleCollapse}
+          className="fixed inset-0 z-30 bg-brand-950/60 backdrop-blur-xs lg:hidden"
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={`fixed left-0 top-0 bottom-0 z-40 bg-brand-950 text-white border-r border-white/10 transition-all duration-300 flex flex-col justify-between overflow-hidden ${
+          isCollapsed
+            ? '-translate-x-full lg:translate-x-0 lg:w-20'
+            : 'translate-x-0 w-72'
+        }`}
+      >
+        {/* Tekstur kawung tipis selaras dengan Landing Page */}
+        <div className="bg-kawung pointer-events-none absolute inset-0 text-white opacity-[0.03]" />
+
+        <div className="relative overflow-y-auto flex-1">
+          {/* Header Branding */}
+          <div className="h-16 px-4 border-b border-white/10 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => handleSelect('landing')}
+              className={`flex items-center gap-2.5 overflow-hidden text-left ${isCollapsed ? 'lg:mx-auto' : ''}`}
             >
-              <SchoolLogo className="h-9 w-9 rounded-full bg-white shadow-xs p-0.5 ring-1 ring-teal-600/30 shrink-0" />
-              <div className="truncate">
-                <p className="text-xs font-bold text-[#00685f] truncate">
+              <SchoolLogo className="h-9 w-9 rounded-full bg-white p-0.5 ring-2 ring-gold-400/50 shrink-0" />
+              <div className={`truncate ${isCollapsed ? 'lg:hidden' : ''}`}>
+                <p className="font-display text-sm font-extrabold tracking-tight text-white truncate">
                   SIPAKAINGE
                 </p>
-                <p className="text-[10px] text-slate-500 font-medium truncate">
-                  UPT SPF SD NEGERI PERCONTOHAN PAM
+                <p className="text-[10px] text-gold-300 font-medium truncate">
+                  UPT SPF SDN Percontohan PAM
                 </p>
               </div>
-            </div>
-          )}
+            </button>
 
-          {!isCollapsed && (
             <button
+              type="button"
               onClick={onToggleCollapse}
-              className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition"
+              className={`p-1.5 rounded-xl hover:bg-white/10 text-brand-200 hover:text-white transition ${
+                isCollapsed ? 'lg:hidden' : ''
+              }`}
               title="Perkecil Sidebar"
             >
               <span className="material-symbols-outlined text-lg">chevron_left</span>
             </button>
-          )}
-        </div>
+          </div>
 
-        {/* Current User Role Identity Pill */}
-        {!isCollapsed && (
-          <div className="px-4 pt-3 pb-1">
-            <div className="rounded-xl bg-slate-50 px-3 py-2 border border-slate-100 flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                Hak Akses:
+          {/* Role Identity Pill */}
+          <div className={`px-4 pt-3 pb-1 ${isCollapsed ? 'lg:hidden' : ''}`}>
+            <div className="rounded-xl bg-white/[0.07] px-3 py-2 border border-white/10 flex items-center justify-between">
+              <span className="text-[10px] font-bold text-brand-200/75 uppercase tracking-wider">
+                Hak Akses
               </span>
-              <span className="text-xs font-bold text-teal-800">
+              <span className="text-xs font-bold text-gold-300">
                 {userRole === 'kepala_sekolah'
-                  ? 'Kepala Sekolah (Admin)'
+                  ? 'Kepala Sekolah'
                   : userRole === 'guru'
-                  ? 'Guru Kelas & Observer'
+                  ? 'Guru & Observer'
                   : 'Orang Tua Murid'}
               </span>
             </div>
           </div>
-        )}
 
-        {/* NAVIGATION MENUS BY ROLE */}
-        <div className="px-3 py-3 space-y-4">
-          {/* ======================================================== */}
-          {/* A. MENU KEPALA SEKOLAH (SUPER ADMIN)                     */}
-          {/* ======================================================== */}
-          {userRole === 'kepala_sekolah' && (
-            <div className="space-y-4">
-              <div>
-              {!isCollapsed && (
-                <p className="px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Ruang Kerja Kepala Sekolah
-                </p>
-              )}
-
-              <div className="space-y-1">
-                {/* 1. Dashboard Kepala Sekolah */}
-                <button
-                  onClick={() => onNavigate('supervision_dashboard')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                    currentScreen === 'supervision_dashboard'
-                      ? 'bg-[#00685f] text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                  title="Dashboard Kepala Sekolah"
-                >
-                  <span className="material-symbols-outlined text-lg shrink-0">dashboard</span>
-                  {!isCollapsed && <span>Dashboard</span>}
-                </button>
-
-                {/* 2. Manajemen Pengguna (Guru & Murid) */}
-                <button
-                  onClick={() => onNavigate('user_management')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                    currentScreen === 'user_management'
-                      ? 'bg-purple-700 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                  title="Manajemen Pengguna (Guru & Murid)"
-                >
-                  <span className="material-symbols-outlined text-lg shrink-0">manage_accounts</span>
-                  {!isCollapsed && (
-                    <div className="flex items-center justify-between w-full">
-                      <span>Manajemen Pengguna</span>
-                      <span className="text-[9px] bg-purple-100 text-purple-800 px-1.5 py-0.2 rounded font-bold">
-                        Admin
-                      </span>
-                    </div>
-                  )}
-                </button>
-
-                {/* 2b. Manajemen Kelas / Rombel */}
-                <button
-                  onClick={() => onNavigate('class_management')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                    currentScreen === 'class_management'
-                      ? 'bg-purple-700 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                  title="Manajemen Kelas / Rombel & Wali Kelas"
-                >
-                  <span className="material-symbols-outlined text-lg shrink-0">apartment</span>
-                  {!isCollapsed && <span>Manajemen Kelas</span>}
-                </button>
-
-                {/* 3. Pantau Isian 7 KAIH Per Kelas */}
-                <button
-                  onClick={() => onNavigate('class_habits_input')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                    currentScreen === 'class_habits_input'
-                      ? 'bg-[#00685f] text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                  title="Pantau & Verifikasi Isian 7 KAIH Per Kelas"
-                >
-                  <span className="material-symbols-outlined text-lg shrink-0">fact_check</span>
-                  {!isCollapsed && (
-                    <div className="flex items-center justify-between w-full">
-                      <span>Pantau 7 KAIH Kelas</span>
-                      <span className="text-[9px] bg-teal-100 text-teal-800 px-1.5 py-0.2 rounded font-bold">
-                        Semua Kelas
-                      </span>
-                    </div>
-                  )}
-                </button>
-
-                {/* 4. Instrumen Observasi Kelas Live */}
-                <button
-                  onClick={() => onNavigate('observation_form')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                    currentScreen === 'observation_form'
-                      ? 'bg-[#00685f] text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                  title="Instrumen Observasi Kelas Klinis Live"
-                >
-                  <span className="material-symbols-outlined text-lg shrink-0">assignment</span>
-                  {!isCollapsed && <span>Instrumen Observasi Kelas</span>}
-                </button>
-
-
-
-                {/* 6. Buku Pantau 7 KAIH */}
-                <button
-                  onClick={() => onNavigate('parent_dashboard')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                    currentScreen === 'parent_dashboard'
-                      ? 'bg-[#00685f] text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                  title="Buku Pantau Karakter 7 KAIH"
-                >
-                  <span className="material-symbols-outlined text-lg shrink-0">family_restroom</span>
-                  {!isCollapsed && <span>Buku Pantau 7 KAIH</span>}
-                </button>
-
-                {/* 7. Kalender Jurnal 7 KAIH */}
-                <button
-                  onClick={() => onNavigate('parent_calendar')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                    currentScreen === 'parent_calendar'
-                      ? 'bg-[#00685f] text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                  title="Kalender Jurnal Karakter 7 KAIH"
-                >
-                  <span className="material-symbols-outlined text-lg shrink-0">calendar_month</span>
-                  {!isCollapsed && <span>Kalender Jurnal 7 KAIH</span>}
-                </button>
-
-                {/* 8. Portofolio & Profil Murid */}
-                <button
-                  onClick={() => onNavigate('parent_portfolio')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                    currentScreen === 'parent_portfolio'
-                      ? 'bg-[#00685f] text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                  title="Portofolio & Profil Murid"
-                >
-                  <span className="material-symbols-outlined text-lg shrink-0">badge</span>
-                  {!isCollapsed && <span>Portofolio & Profil Murid</span>}
-                </button>
-              </div>
-              </div>
-
-              {/* Bagian: Data Individu Murid (Sidebar Khusus) */}
-              <div className="pt-2 border-t border-slate-100">
-                {!isCollapsed && (
-                  <p className="px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
-                    Data Individu Murid
-                  </p>
-                )}
-
-                <div className="space-y-1">
-                  {/* Presensi Murid */}
-                  <button
-                    onClick={() => onNavigate('attendance_input')}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                      currentScreen === 'attendance_input'
-                        ? 'bg-[#00685f] text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                    title="Presensi Murid"
-                  >
-                    <span className="material-symbols-outlined text-lg shrink-0">event_available</span>
-                    {!isCollapsed && <span>Presensi Murid</span>}
-                  </button>
-
-                  {/* Input Nilai Akademik Mapel */}
-                  <button
-                    onClick={() => onNavigate('academic_input')}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                      currentScreen === 'academic_input'
-                        ? 'bg-[#00685f] text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                    title="Input Nilai Akademik Mapel"
-                  >
-                    <span className="material-symbols-outlined text-lg shrink-0">auto_stories</span>
-                    {!isCollapsed && <span>Nilai Akademik Mapel</span>}
-                  </button>
-
-                  {/* Karya & Portofolio Murid */}
-                  <button
-                    onClick={() => onNavigate('portfolio_input')}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                      currentScreen === 'portfolio_input'
-                        ? 'bg-[#00685f] text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                    title="Karya & Portofolio Murid"
-                  >
-                    <span className="material-symbols-outlined text-lg shrink-0">photo_library</span>
-                    {!isCollapsed && <span>Karya & Portofolio Murid</span>}
-                  </button>
-
-                  {/* Prestasi & Apresiasi Murid */}
-                  <button
-                    onClick={() => onNavigate('award_input')}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                      currentScreen === 'award_input'
-                        ? 'bg-[#00685f] text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                    title="Prestasi & Apresiasi Murid"
-                  >
-                    <span className="material-symbols-outlined text-lg shrink-0">stars</span>
-                    {!isCollapsed && <span>Prestasi & Apresiasi Murid</span>}
-                  </button>
+          {/* Menu Navigasi */}
+          <div className="px-3 py-3 space-y-4">
+            {userRole === 'kepala_sekolah' && (
+              <>
+                <div>
+                  {sectionTitle('Ruang Kerja Kepala Sekolah')}
+                  <div className="space-y-1">{principalPrimary.map(renderNavButton)}</div>
                 </div>
-              </div>
-            </div>
-          )}
-
-          {/* ======================================================== */}
-          {/* B. MENU GURU (WALI KELAS & OBSERVER)                     */}
-          {/* ======================================================== */}
-          {userRole === 'guru' && (
-            <div className="space-y-4">
-              {/* Bagian B1: Tugas Wali Kelas */}
-              <div>
-                {!isCollapsed && (
-                  <p className="px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
-                    Wali {guruClass || 'Kelas: Belum Ditugaskan'}
-                  </p>
-                )}
-
-                <div className="space-y-1">
-                  {/* Isian 7 KAIH Kelas IV-A */}
-                  <button
-                    onClick={() => onNavigate('class_habits_input')}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                      currentScreen === 'class_habits_input'
-                        ? 'bg-[#00685f] text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                    title={`Isian 7 KAIH ${guruClassLabel}`}
-                  >
-                    <span className="material-symbols-outlined text-lg shrink-0">fact_check</span>
-                    {!isCollapsed && (
-                      <div className="flex items-center justify-between w-full">
-                        <span>Isian 7 KAIH Kelas</span>
-                        <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-bold">
-                          {guruClassLabel}
-                        </span>
-                      </div>
-                    )}
-                  </button>
-
-                  {/* Buku Pantau 7 KAIH Kelas IV-A */}
-                  <button
-                    onClick={() => onNavigate('parent_dashboard')}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                      currentScreen === 'parent_dashboard'
-                        ? 'bg-[#00685f] text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                    title="Buku Pantau Karakter Murid"
-                  >
-                    <span className="material-symbols-outlined text-lg shrink-0">family_restroom</span>
-                    {!isCollapsed && <span>Buku Pantau 7 KAIH</span>}
-                  </button>
-
-                  {/* Kalender Jurnal Murid */}
-                  <button
-                    onClick={() => onNavigate('parent_calendar')}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                      currentScreen === 'parent_calendar'
-                        ? 'bg-[#00685f] text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                    title="Kalender Jurnal Karakter 7 KAIH"
-                  >
-                    <span className="material-symbols-outlined text-lg shrink-0">calendar_month</span>
-                    {!isCollapsed && <span>Kalender Jurnal 7 KAIH</span>}
-                  </button>
-
-                  {/* Portofolio & Profil Murid */}
-                  <button
-                    onClick={() => onNavigate('parent_portfolio')}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                      currentScreen === 'parent_portfolio'
-                        ? 'bg-[#00685f] text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                    title={`Portofolio & Capaian Murid ${guruClassLabel}`}
-                  >
-                    <span className="material-symbols-outlined text-lg shrink-0">badge</span>
-                    {!isCollapsed && <span>Portofolio & Profil Murid</span>}
-                  </button>
+                <div className="pt-2 border-t border-white/10">
+                  {sectionTitle('Data Individu Murid')}
+                  <div className="space-y-1">{studentDataItems.map(renderNavButton)}</div>
                 </div>
-              </div>
-
-              {/* Bagian: Data Individu Murid (Sidebar Khusus) */}
-              <div className="pt-2 border-t border-slate-100">
-                {!isCollapsed && (
-                  <p className="px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
-                    Data Individu Murid
-                  </p>
-                )}
-
-                <div className="space-y-1">
-                  {/* Presensi Murid */}
-                  <button
-                    onClick={() => onNavigate('attendance_input')}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                      currentScreen === 'attendance_input'
-                        ? 'bg-[#00685f] text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                    title="Presensi Murid"
-                  >
-                    <span className="material-symbols-outlined text-lg shrink-0">event_available</span>
-                    {!isCollapsed && <span>Presensi Murid</span>}
-                  </button>
-
-                  {/* Input Nilai Akademik Mapel */}
-                  <button
-                    onClick={() => onNavigate('academic_input')}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                      currentScreen === 'academic_input'
-                        ? 'bg-[#00685f] text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                    title="Input Nilai Akademik Mapel"
-                  >
-                    <span className="material-symbols-outlined text-lg shrink-0">auto_stories</span>
-                    {!isCollapsed && <span>Nilai Akademik Mapel</span>}
-                  </button>
-
-                  {/* Karya & Portofolio Murid */}
-                  <button
-                    onClick={() => onNavigate('portfolio_input')}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                      currentScreen === 'portfolio_input'
-                        ? 'bg-[#00685f] text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                    title="Karya & Portofolio Murid"
-                  >
-                    <span className="material-symbols-outlined text-lg shrink-0">photo_library</span>
-                    {!isCollapsed && <span>Karya & Portofolio Murid</span>}
-                  </button>
-
-                  {/* Prestasi & Apresiasi Murid */}
-                  <button
-                    onClick={() => onNavigate('award_input')}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                      currentScreen === 'award_input'
-                        ? 'bg-[#00685f] text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                    } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                    title="Prestasi & Apresiasi Murid"
-                  >
-                    <span className="material-symbols-outlined text-lg shrink-0">stars</span>
-                    {!isCollapsed && <span>Prestasi & Apresiasi Murid</span>}
-                  </button>
-                </div>
-              </div>
-
-              {/* Bagian B2: Halaman Guru yang Diobservasi */}
-              <div className="pt-2 border-t border-slate-100">
-                {!isCollapsed && (
-                  <p className="px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
-                    Supervisi Diri Sendiri
-                  </p>
-                )}
-
-                <div className="space-y-1">
-                  <button
-                    onClick={() => onNavigate('teacher_my_supervision')}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                      currentScreen === 'teacher_my_supervision'
-                        ? 'bg-teal-700 text-white shadow-sm'
-                        : 'text-slate-700 hover:bg-teal-50 hover:text-teal-900'
-                    } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                    title="Dokumen & Status Supervisi Klinis Saya (Guru yang Diobservasi)"
-                  >
-                    <span className="material-symbols-outlined text-lg shrink-0">school</span>
-                    {!isCollapsed && (
-                      <div className="flex items-center justify-between w-full">
-                        <span>Supervisi Klinis Saya</span>
-                        <span className="text-[9px] bg-teal-100 text-teal-800 px-1.5 py-0.2 rounded font-bold">
-                          Diobservasi
-                        </span>
-                      </div>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Bagian B3: Halaman Tugas Tambahan Observer (Menilai Guru Lain) */}
-              <div className="pt-2 border-t border-slate-100">
-                {!isCollapsed && (
-                  <p className="px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
-                    Tugas Guru Observer
-                  </p>
-                )}
-
-                <div className="space-y-1">
-                  {/* Instrumen Observasi Guru */}
-                  <button
-                    onClick={() => onNavigate('observation_form')}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                      currentScreen === 'observation_form'
-                        ? 'bg-indigo-700 text-white shadow-sm'
-                        : 'text-slate-700 hover:bg-indigo-50 hover:text-indigo-900'
-                    } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                    title="Instrumen Penilaian Observasi Guru Lain"
-                  >
-                    <span className="material-symbols-outlined text-lg shrink-0">assignment</span>
-                    {!isCollapsed && (
-                      <div className="flex items-center justify-between w-full">
-                        <span>Penilaian Observasi Guru</span>
-                        <span className="text-[9px] bg-indigo-100 text-indigo-800 px-1.5 py-0.2 rounded font-bold">
-                          Observer
-                        </span>
-                      </div>
-                    )}
-                  </button>
-
-
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ======================================================== */}
-          {/* C. MENU ORANG TUA MURID                                  */}
-          {/* ======================================================== */}
-          {userRole === 'orang_tua' && (
-            <div>
-              {!isCollapsed && (
-                <p className="px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Karakter 7 KAIH Ananda
-                </p>
-              )}
-
-              <div className="space-y-1">
-                {/* Buku Pantau Karakter 7 KAIH */}
-                <button
-                  onClick={() => onNavigate('parent_dashboard')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                    currentScreen === 'parent_dashboard'
-                      ? 'bg-[#00685f] text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                  title="Buku Pantau Karakter 7 KAIH Ananda"
-                >
-                  <span className="material-symbols-outlined text-lg shrink-0">family_restroom</span>
-                  {!isCollapsed && <span>Buku Pantau 7 KAIH</span>}
-                </button>
-
-                {/* Kalender Jurnal 7 KAIH */}
-                <button
-                  onClick={() => onNavigate('parent_calendar')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                    currentScreen === 'parent_calendar'
-                      ? 'bg-[#00685f] text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                  title="Kalender Jurnal Karakter Ananda"
-                >
-                  <span className="material-symbols-outlined text-lg shrink-0">calendar_month</span>
-                  {!isCollapsed && <span>Kalender Jurnal 7 KAIH</span>}
-                </button>
-
-                {/* Portofolio & Profil Murid */}
-                <button
-                  onClick={() => onNavigate('parent_portfolio')}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                    currentScreen === 'parent_portfolio'
-                      ? 'bg-[#00685f] text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  } ${isCollapsed ? 'justify-center px-0' : ''}`}
-                  title="Portofolio & Capaian Holistik Ananda"
-                >
-                  <span className="material-symbols-outlined text-lg shrink-0">badge</span>
-                  {!isCollapsed && <span>Portofolio & Profil Murid</span>}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Akun Saya — every role */}
-          <div className="pt-2 border-t border-slate-100">
-            {!isCollapsed && (
-              <p className="px-3 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Akun Saya</p>
+              </>
             )}
-            <button
-              onClick={() => onNavigate('account_settings')}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
-                currentScreen === 'account_settings'
-                  ? 'bg-[#00685f] text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              } ${isCollapsed ? 'justify-center px-0' : ''}`}
-              title="Pengaturan Akun — ubah nama & kata sandi"
-            >
-              <span className="material-symbols-outlined text-lg shrink-0">manage_accounts</span>
-              {!isCollapsed && <span>Pengaturan Akun</span>}
-            </button>
+
+            {userRole === 'guru' && (
+              <>
+                <div>
+                  {sectionTitle(`Wali ${guruClass || 'Kelas: Belum Ditugaskan'}`)}
+                  <div className="space-y-1">{guruWaliItems.map(renderNavButton)}</div>
+                </div>
+                <div className="pt-2 border-t border-white/10">
+                  {sectionTitle('Data Individu Murid')}
+                  <div className="space-y-1">{studentDataItems.map(renderNavButton)}</div>
+                </div>
+                <div className="pt-2 border-t border-white/10">
+                  {sectionTitle('Supervisi Klinis')}
+                  <div className="space-y-1">
+                    {renderNavButton({
+                      id: 'teacher_my_supervision',
+                      label: 'Supervisi Klinis Saya',
+                      icon: 'school',
+                      title: 'Dokumen & Status Supervisi Klinis Saya',
+                      badge: 'Diobservasi',
+                    })}
+                    {renderNavButton({
+                      id: 'observation_form',
+                      label: 'Penilaian Observasi Guru',
+                      icon: 'assignment',
+                      title: 'Instrumen Penilaian Observasi Guru Lain',
+                      badge: 'Observer',
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {userRole === 'orang_tua' && (
+              <div>
+                {sectionTitle('Karakter 7 KAIH Ananda')}
+                <div className="space-y-1">{parentItems.map(renderNavButton)}</div>
+              </div>
+            )}
+
+            {/* Akun Saya */}
+            <div className="pt-2 border-t border-white/10">
+              {sectionTitle('Akun Saya')}
+              {renderNavButton({
+                id: 'account_settings',
+                label: 'Pengaturan Akun',
+                icon: 'manage_accounts',
+                title: 'Pengaturan Akun — ubah nama & kata sandi',
+              })}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* FOOTER SIDEBAR (Bersih tanpa tombol keluar ganda, tombol keluar ada di Header atas kanan) */}
-      <div className="p-3 border-t border-slate-100 bg-slate-50/50">
-        {!isCollapsed ? (
-          <div className="flex items-center justify-between text-[11px] text-slate-500">
-            <span className="text-[10px] font-extrabold text-teal-800 tracking-wider">SIPAKAINGE</span>
-            <button
-              onClick={onToggleCollapse}
-              className="text-[11px] text-slate-600 hover:text-slate-900 flex items-center gap-1 font-semibold"
-              title="Perkecil Tampilan Sidebar"
-            >
-              <span>Tutup</span>
-              <span className="material-symbols-outlined text-xs">first_page</span>
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center">
-            <button
-              onClick={onToggleCollapse}
-              className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200"
-              title="Buka Sidebar"
-            >
-              <span className="material-symbols-outlined text-base">last_page</span>
-            </button>
-          </div>
-        )}
-      </div>
-    </aside>
+        {/* Footer Sidebar */}
+        <div className="relative p-3 border-t border-white/10 bg-black/20">
+          {!isCollapsed ? (
+            <div className="flex items-center justify-between text-[11px] text-brand-200/80">
+              <span className="text-[10px] font-extrabold text-gold-300 tracking-wider">SIPAKAINGE</span>
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                className="text-[11px] text-brand-100/80 hover:text-white flex items-center gap-1 font-semibold"
+                title="Perkecil Tampilan Sidebar"
+              >
+                <span>Tutup</span>
+                <span className="material-symbols-outlined text-xs">first_page</span>
+              </button>
+            </div>
+          ) : (
+            <div className="hidden lg:flex flex-col items-center">
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                className="p-1.5 rounded-lg text-brand-200 hover:bg-white/10 hover:text-white"
+                title="Buka Sidebar"
+              >
+                <span className="material-symbols-outlined text-base">last_page</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </aside>
+    </>
   );
 };

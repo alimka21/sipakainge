@@ -203,7 +203,8 @@ export const StudentProgressDashboardView: React.FC<StudentProgressDashboardView
 
         <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-8 space-y-6">
           {/* Header Banner Transparansi 7 KAIH */}
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-teal-950 via-teal-900 to-emerald-950 p-6 sm:p-8 text-white shadow-xl">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950 p-6 sm:p-8 text-white shadow-xl">
+            <div className="bg-kawung pointer-events-none absolute inset-0 text-white opacity-[0.05]" />
             <div className="absolute right-0 top-0 -mr-12 -mt-12 h-64 w-64 rounded-full bg-teal-400/10 blur-3xl pointer-events-none"></div>
 
             <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">

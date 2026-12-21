@@ -119,7 +119,8 @@ export const TeacherSupervisionReportView: React.FC<TeacherSupervisionReportView
         </div>
 
         {/* Banner — screen only */}
-        <div className="rounded-3xl bg-gradient-to-r from-teal-900 via-teal-800 to-slate-900 p-6 text-white shadow-md print:hidden">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950 p-6 text-white shadow-md print:hidden">
+          <div className="bg-kawung pointer-events-none absolute inset-0 text-white opacity-[0.05]" />
           <div className="flex items-center gap-4">
             <div className="h-12 w-12 rounded-2xl bg-white/10 flex items-center justify-center text-[#6ffbbe] ring-2 ring-white/15 shrink-0">
               <span className="material-symbols-outlined text-2xl">insights</span>

@@ -1373,7 +1373,8 @@ export const ObservationFormView: React.FC<ObservationFormViewProps> = ({
           </div>
 
           {/* Quick Guidance Card */}
-          <div className="bg-gradient-to-br from-[#00685f] to-slate-900 text-white rounded-3xl p-5 shadow-sm space-y-3">
+          <div className="relative overflow-hidden bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950 text-white rounded-3xl p-5 shadow-sm space-y-3">
+            <div className="bg-kawung pointer-events-none absolute inset-0 text-white opacity-[0.05]" />
             <div className="flex items-center gap-2 text-teal-300">
               <span className="material-symbols-outlined text-lg">school</span>
               <h4 className="text-xs font-bold uppercase tracking-wider">Pedoman Supervisi Klinis</h4>
