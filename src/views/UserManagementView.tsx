@@ -40,6 +40,7 @@ interface UserManagementViewProps {
   principalPhotoUrl?: string;
   onUpdatePrincipalPhoto?: (url: string) => void;
   rombelList?: RombelRecord[];
+  onUpdateRombelList?: React.Dispatch<React.SetStateAction<RombelRecord[]>>;
   principalName?: string;
 }
 
@@ -53,6 +54,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
   principalPhotoUrl,
   onUpdatePrincipalPhoto,
   rombelList = INITIAL_ROMBEL,
+  onUpdateRombelList,
   principalName = PRINCIPAL_NAME,
 }) => {
   const defaultRombel = rombelList[0]?.name ?? '';
@@ -208,7 +210,24 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
     // Guru without NIP get a username (first name) so they can log in.
     const allTeachers = withUsernames([...teachersList, ...newTeachers]);
     const imported = allTeachers.slice(teachersList.length);
-    setTeachersList(allTeachers);
+    const assignedByRombel = new Map<string, string>();
+    imported.forEach((t) => {
+      if (t.rombel) assignedByRombel.set(t.rombel, t.id);
+    });
+    setTeachersList(
+      allTeachers.map((t) => {
+        const winner = t.rombel ? assignedByRombel.get(t.rombel) : undefined;
+        return winner && winner !== t.id ? { ...t, rombel: '', faseLabel: '' } : t;
+      })
+    );
+    if (onUpdateRombelList && assignedByRombel.size > 0) {
+      onUpdateRombelList((prev) =>
+        prev.map((r) => {
+          const newWali = assignedByRombel.get(r.name);
+          return newWali ? { ...r, waliKelasId: newWali } : r;
+        })
+      );
+    }
     setParsedGuru([]);
     setIsImportGuruOpen(false);
     const remote = await upsertTeachers(imported);
@@ -373,6 +392,9 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       .toUpperCase();
     let savedTeacher: TeacherRecord;
 
+    const prevTeachersSnapshot = teachersList;
+    const prevRombelSnapshot = rombelList;
+
     if (editingTeacher) {
       savedTeacher = {
         ...editingTeacher,
@@ -385,7 +407,15 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
         subject: savedSubject,
         isObserver: teacherForm.isObserver,
       };
-      setTeachersList((prev) => prev.map((t) => (t.id === editingTeacher.id ? savedTeacher : t)));
+      setTeachersList((prev) =>
+        prev.map((t) => {
+          if (t.id === editingTeacher.id) return savedTeacher;
+          if (savedTeacher.rombel && t.rombel === savedTeacher.rombel) {
+            return { ...t, rombel: '', faseLabel: '' };
+          }
+          return t;
+        })
+      );
       setEditingTeacher(null);
     } else {
       savedTeacher = {
@@ -410,7 +440,28 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
         assignedObserverName: `${principalName} (Kepala Sekolah)`,
         assignedAt: teacherForm.isObserver ? formatWitaDate() : undefined,
       };
-      setTeachersList((prev) => [...prev, savedTeacher]);
+      setTeachersList((prev) => [
+        ...prev.map((t) =>
+          savedTeacher.rombel && t.rombel === savedTeacher.rombel ? { ...t, rombel: '', faseLabel: '' } : t
+        ),
+        savedTeacher,
+      ]);
+    }
+
+    if (onUpdateRombelList) {
+      const assignedRombel = savedTeacher.rombel;
+      const teacherId = savedTeacher.id;
+      onUpdateRombelList((prev) =>
+        prev.map((r) => {
+          if (assignedRombel && r.name === assignedRombel) {
+            return { ...r, waliKelasId: teacherId };
+          }
+          if (r.waliKelasId === teacherId && r.name !== assignedRombel) {
+            return { ...r, waliKelasId: null };
+          }
+          return r;
+        })
+      );
     }
 
     // A guru without NIP logs in with a username; assign one if missing. It
@@ -436,6 +487,10 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
     });
 
     const remote = await upsertTeacher(savedTeacher);
+    if (!remote.success) {
+      setTeachersList(() => prevTeachersSnapshot);
+      if (onUpdateRombelList) onUpdateRombelList(() => prevRombelSnapshot);
+    }
     notifySync(
       `Data guru ${savedTeacher.name}`,
       editingTeacher ? 'diperbarui' : 'ditambahkan',
@@ -466,10 +521,15 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
   const handleDeleteTeacher = async (id: string, name: string) => {
     if (confirm(`Apakah Anda yakin ingin menghapus data guru ${name}?`)) {
       const prevSnapshot = teachersList;
+      const prevRombelSnapshot = rombelList;
       setTeachersList((prev) => prev.filter((t) => t.id !== id));
+      if (onUpdateRombelList) {
+        onUpdateRombelList((prev) => prev.map((r) => (r.waliKelasId === id ? { ...r, waliKelasId: null } : r)));
+      }
       const remote = await deleteTeacherRemote(id);
       if (!remote.success) {
         setTeachersList(() => prevSnapshot);
+        if (onUpdateRombelList) onUpdateRombelList(() => prevRombelSnapshot);
       }
       notifySync(`Data guru ${name}`, 'dihapus', remote);
     }

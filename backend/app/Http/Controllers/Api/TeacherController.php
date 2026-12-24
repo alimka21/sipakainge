@@ -62,6 +62,36 @@ class TeacherController extends Controller
                         'created_at' => $nowStr,
                     ], $filtered));
                 }
+
+                // Sinkronkan rombel.wali_kelas_id dengan teachers.rombel agar tidak pernah tertukar.
+                if (array_key_exists('rombel', $filtered)) {
+                    $newRombel = is_string($filtered['rombel']) && trim($filtered['rombel']) !== ''
+                        ? trim($filtered['rombel'])
+                        : null;
+
+                    if ($newRombel !== null) {
+                        DB::table('rombel')
+                            ->where('wali_kelas_id', $id)
+                            ->where('name', '!=', $newRombel)
+                            ->update(['wali_kelas_id' => null]);
+
+                        $targetRombel = DB::table('rombel')->where('name', $newRombel)->first();
+                        if ($targetRombel) {
+                            if (! empty($targetRombel->wali_kelas_id) && $targetRombel->wali_kelas_id !== $id) {
+                                DB::table('teachers')
+                                    ->where('id', $targetRombel->wali_kelas_id)
+                                    ->update(['rombel' => null, 'fase_label' => null]);
+                            }
+                            DB::table('rombel')
+                                ->where('id', $targetRombel->id)
+                                ->update(['wali_kelas_id' => $id]);
+                        }
+                    } else {
+                        DB::table('rombel')
+                            ->where('wali_kelas_id', $id)
+                            ->update(['wali_kelas_id' => null]);
+                    }
+                }
             }
         });
 
@@ -70,7 +100,10 @@ class TeacherController extends Controller
 
     public function destroy(string $id): JsonResponse
     {
-        DB::table('teachers')->where('id', $id)->delete();
+        DB::transaction(function () use ($id) {
+            DB::table('rombel')->where('wali_kelas_id', $id)->update(['wali_kelas_id' => null]);
+            DB::table('teachers')->where('id', $id)->delete();
+        });
 
         return response()->json(['success' => true]);
     }

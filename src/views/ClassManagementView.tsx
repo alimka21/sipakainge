@@ -8,6 +8,7 @@ interface ClassManagementViewProps {
   rombelList?: RombelRecord[];
   onUpdateRombelList?: React.Dispatch<React.SetStateAction<RombelRecord[]>>;
   teacherList?: TeacherRecord[];
+  onUpdateTeacherList?: React.Dispatch<React.SetStateAction<TeacherRecord[]>>;
   muridList?: MuridRecord[];
   onUpdateMuridList?: React.Dispatch<React.SetStateAction<MuridRecord[]>>;
 }
@@ -23,6 +24,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
   rombelList: propRombelList,
   onUpdateRombelList,
   teacherList: propTeacherList,
+  onUpdateTeacherList,
   muridList: propMuridList,
   onUpdateMuridList,
 }) => {
@@ -96,21 +98,53 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
 
     const prevSnapshot = rombelData;
     const prevMuridSnapshot = muridList;
+    const prevTeacherSnapshot = teacherList;
     let savedRombel: RombelRecord;
     const isEditing = !!editingId;
+    const existingRombel = editingId ? rombelData.find((r) => r.id === editingId) : undefined;
+    const oldName = existingRombel?.name;
+    const oldWaliId = existingRombel?.waliKelasId ?? null;
+    const newWaliId = formWaliKelasId || null;
+    const computedFaseLabel = formFase === 'fase-a' ? 'Fase A' : formFase === 'fase-b' ? 'Fase B' : 'Fase C';
 
     if (editingId) {
-      const oldName = rombelData.find((r) => r.id === editingId)?.name;
-      savedRombel = { id: editingId, name, fase: formFase, waliKelasId: formWaliKelasId || null };
-      updateRombel((prev) => prev.map((r) => (r.id === editingId ? savedRombel : r)));
+      savedRombel = { id: editingId, name, fase: formFase, waliKelasId: newWaliId };
+      updateRombel((prev) =>
+        prev.map((r) => {
+          if (r.id === editingId) return savedRombel;
+          if (newWaliId && r.waliKelasId === newWaliId) return { ...r, waliKelasId: null };
+          return r;
+        })
+      );
       if (oldName && oldName !== name && onUpdateMuridList) {
         onUpdateMuridList((prev) =>
           prev.map((m) => (m.rombel === oldName ? { ...m, rombel: name, fase: formFase } : m))
         );
       }
     } else {
-      savedRombel = { id: `r-${Date.now()}`, name, fase: formFase, waliKelasId: formWaliKelasId || null };
-      updateRombel((prev) => [...prev, savedRombel]);
+      savedRombel = { id: `r-${Date.now()}`, name, fase: formFase, waliKelasId: newWaliId };
+      updateRombel((prev) => [
+        ...prev.map((r) => (newWaliId && r.waliKelasId === newWaliId ? { ...r, waliKelasId: null } : r)),
+        savedRombel,
+      ]);
+    }
+
+    if (onUpdateTeacherList) {
+      onUpdateTeacherList((prev) =>
+        prev.map((t) => {
+          if (newWaliId && t.id === newWaliId) {
+            return { ...t, rombel: name, fase: formFase, faseLabel: computedFaseLabel };
+          }
+          if (
+            (oldWaliId && t.id === oldWaliId) ||
+            (oldName && t.rombel === oldName) ||
+            t.rombel === name
+          ) {
+            return { ...t, rombel: '', faseLabel: '' };
+          }
+          return t;
+        })
+      );
     }
     resetForm();
 
@@ -118,6 +152,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
     if (!remote.success) {
       updateRombel(() => prevSnapshot);
       if (onUpdateMuridList) onUpdateMuridList(() => prevMuridSnapshot);
+      if (onUpdateTeacherList) onUpdateTeacherList(() => prevTeacherSnapshot);
     }
     notifySync(`Kelas ${name}`, isEditing ? 'diperbarui' : 'ditambahkan', remote);
   };
@@ -130,11 +165,22 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
     }
     if (!confirm(`Apakah Anda yakin ingin menghapus kelas ${rombel.name}?`)) return;
     const prevSnapshot = rombelData;
+    const prevTeacherSnapshot = teacherList;
     updateRombel((prev) => prev.filter((r) => r.id !== rombel.id));
+    if (onUpdateTeacherList) {
+      onUpdateTeacherList((prev) =>
+        prev.map((t) =>
+          (rombel.waliKelasId && t.id === rombel.waliKelasId) || t.rombel === rombel.name
+            ? { ...t, rombel: '', faseLabel: '' }
+            : t
+        )
+      );
+    }
     if (editingId === rombel.id) resetForm();
     const remote = await deleteRombelRemote(rombel.id);
     if (!remote.success) {
       updateRombel(() => prevSnapshot);
+      if (onUpdateTeacherList) onUpdateTeacherList(() => prevTeacherSnapshot);
     }
     notifySync(`Kelas ${rombel.name}`, 'dihapus', remote);
   };

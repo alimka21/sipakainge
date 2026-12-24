@@ -618,6 +618,7 @@ export default function App() {
                   principalPhotoUrl={principalPhoto}
                   onUpdatePrincipalPhoto={setPrincipalPhoto}
                   rombelList={rombelList}
+                  onUpdateRombelList={setRombelList}
                   principalName={principalName}
                 />
               )}
@@ -629,6 +630,7 @@ export default function App() {
                   rombelList={rombelList}
                   onUpdateRombelList={setRombelList}
                   teacherList={teachersList}
+                  onUpdateTeacherList={setTeachersList}
                   muridList={muridList}
                   onUpdateMuridList={setMuridList}
                 />
